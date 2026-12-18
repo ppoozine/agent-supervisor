@@ -961,8 +961,30 @@
   .shell-host[hidden] {
     @apply hidden;
   }
+  .resize-handle {
+    @apply relative shrink-0 cursor-row-resize touch-none bg-border select-none hover:bg-accent focus-visible:bg-accent;
+    height: 1px;
+    order: 1;
+  }
+  .resize-handle::after {
+    @apply absolute -inset-y-1 inset-x-0 z-10;
+    content: '';
+  }
+  .resize-handle[aria-orientation='vertical'] {
+    @apply h-auto w-px cursor-col-resize;
+  }
+  .resize-handle[aria-orientation='vertical']::after {
+    @apply inset-y-0 -inset-x-1;
+  }
+  .task-page > .resize-handle {
+    order: 0;
+  }
+  .terminal-strip .frame-control,
+  .shell-toolbar .frame-control {
+    @apply size-7;
+  }
   .terminal-strip {
-    @apply flex shrink-0 items-center gap-1 overflow-x-auto border-y border-border bg-surface px-2 text-xs;
+    @apply flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-surface px-2 text-xs;
   }
   .terminal-strip > :not([role='group']) {
     @apply shrink-0 whitespace-nowrap;
@@ -974,16 +996,16 @@
     @apply text-text;
   }
   .terminal-tab[aria-pressed='true'] {
-    @apply border-accent bg-surface-raised font-medium text-accent;
+    @apply border-accent font-semibold text-text;
   }
   .terminal-panes {
-    @apply flex min-h-36 flex-1;
+    @apply flex min-h-36 flex-[1_0_0px];
   }
   .terminal-panes[data-direction='down'][data-split='true'] {
     @apply min-h-72 flex-col;
   }
   .terminal-pane {
-    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+    @apply flex min-h-0 min-w-0 flex-[1_1_0px] flex-col;
   }
   .terminal-pane[hidden] {
     @apply hidden;
@@ -992,7 +1014,7 @@
     @apply border-accent;
   }
   .shell {
-    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+    @apply flex min-h-0 min-w-0 flex-1 flex-col bg-surface;
   }
   .shell-toolbar {
     @apply flex shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap px-3 py-1;
@@ -1017,7 +1039,7 @@
     @apply m-0 border-b border-border bg-warning-bg px-3 py-1 text-xs leading-normal;
   }
   .shell-screen {
-    @apply mx-1.5 mb-1.5 min-h-0 flex-1 overflow-hidden rounded-md border border-border bg-surface p-2;
+    @apply min-h-0 flex-1 overflow-hidden border-t border-transparent bg-surface px-3 pb-2;
   }
 
   /* ---- Dialogs ---- */
@@ -1137,9 +1159,7 @@
     .shell-host {
       flex: 0 0 34%;
     }
-    .shell-host[data-expanded='true'] {
-      flex-basis: 52%;
-    }
+
     .page-tabs {
       @apply hidden;
     }

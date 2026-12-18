@@ -109,7 +109,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 ### 主區的排法
 
-**分割版**（決策第 182 筆）：左邊可切換 Agent Chat 與 Agent Terminal，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開單一 Shell（任務 28）。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是強調色的 2px 底線。
+**分割版**（決策第 182 筆）：左邊可切換 Agent Chat 與 Agent Terminal，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開多個 Terminal。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是強調色的 2px 底線。
 
 ### Chat：對話的時間軸
 
@@ -171,6 +171,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 - 工具列：連線狀態的圓點、shell 名稱（`zsh`）、worktree 的路徑（等寬字，太長時截斷）、「Clear」「Restart」與關閉按鈕。重啟與關閉需確認分頁與 ID。
 - 分頁列可新增，最多八個。Split right 和 Split down 首次新增第二個 Terminal，分割中改為切換方向。Pair 可配對既有分頁，Unsplit 只顯示焦點所在的窗格。
+- 寬版底部高度佔任務頁 24–56%，預設 34%。兩個 Terminal 的分隔線可在 30–70% 間調整，預設各半，左右與上下分開記憶。可拖曳或用方向鍵調整，Home、End 到兩端，Enter 或雙擊重設。
 - 封存前列出所有 Terminal 的分頁序號、shell、狀態與短 ID。序號跟著清單順序，實際操作使用完整 ID。
 - **agent 執行中**（`has_open_run`）時，工具列下面一條淡黃色的提醒：「The agent is working in this worktree. Files you change here end up in the same commit.」
 - 終端機的配色**跟著主題**：淺色主題是白底深字，深色主題是深底淺字；顏色從 tokens 轉成 xterm.js 的 theme。字型用 `--font-mono`。
