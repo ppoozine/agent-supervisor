@@ -18,11 +18,17 @@ MAX_BRANCH_LENGTH = 60
 GITHUB_URL = re.compile(r"github\.com[:/](?P<owner>[^/]+)/(?P<name>[^/]+?)(?:\.git)?/?$")
 
 
-# One lock per event loop. Worktrees of the same repo share the same git data, and two fetches
-# updating the same remote branch at once fight over its lock, so one of them fails.
-_fetch_locks: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = (
+# One lock per event loop for commands that change the shared git data of a repo's worktrees:
+# fetch, and adding, removing and pruning worktrees. Two fetches updating the same remote branch at
+# once fight over its lock, so one fails; and `worktree prune` can delete the admin directory of a
+# worktree another `worktree add` is still setting up, between checking it and deleting it.
+_admin_locks: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = (
     weakref.WeakKeyDictionary()
 )
+
+
+def _admin_lock() -> asyncio.Lock:
+    return _admin_locks.setdefault(asyncio.get_running_loop(), asyncio.Lock())
 
 
 class GitError(RuntimeError):
@@ -30,8 +36,8 @@ class GitError(RuntimeError):
 
 
 async def fetch(path: Path, branch: str) -> None:
-    """Update one remote branch. Only one fetch runs at a time."""
-    async with _fetch_locks.setdefault(asyncio.get_running_loop(), asyncio.Lock()):
+    """Update one remote branch. Never runs alongside another fetch or worktree change."""
+    async with _admin_lock():
         await _git(path, "fetch", REMOTE, branch)
 
 
@@ -54,24 +60,33 @@ async def create(repo_path: Path, worktree_path: Path, *, branch: str, base_bran
     registered worktree at this path is removed and made again, and an existing branch is reused
     instead of failing on `-b`.
     """
-    await fetch(repo_path, base_branch)
-    await prune(repo_path)
-    if await _is_registered(repo_path, worktree_path):
-        # Forced twice: a cut-off `worktree add` leaves the worktree locked as "initializing", and
-        # both prune and a single --force skip locked worktrees.
-        await _git(repo_path, "worktree", "remove", "--force", "--force", str(worktree_path))
-    worktree_path.parent.mkdir(parents=True, exist_ok=True)
-    if await _branch_exists(repo_path, branch):
-        await _git(repo_path, "worktree", "add", str(worktree_path), branch)
-        return
-    await _git(
-        repo_path, "worktree", "add", "-b", branch, str(worktree_path), f"{REMOTE}/{base_branch}"
-    )
+    # Held from fetch to add, so fetch and prune are called directly: the lock is not reentrant.
+    async with _admin_lock():
+        await _git(repo_path, "fetch", REMOTE, base_branch)
+        await _git(repo_path, "worktree", "prune")
+        if await _is_registered(repo_path, worktree_path):
+            # Forced twice: a cut-off `worktree add` leaves the worktree locked as "initializing",
+            # and both prune and a single --force skip locked worktrees.
+            await _git(repo_path, "worktree", "remove", "--force", "--force", str(worktree_path))
+        worktree_path.parent.mkdir(parents=True, exist_ok=True)
+        if await _branch_exists(repo_path, branch):
+            await _git(repo_path, "worktree", "add", str(worktree_path), branch)
+            return
+        await _git(
+            repo_path,
+            "worktree",
+            "add",
+            "-b",
+            branch,
+            str(worktree_path),
+            f"{REMOTE}/{base_branch}",
+        )
 
 
 async def prune(repo_path: Path) -> None:
     """Forget worktrees whose directories no longer exist."""
-    await _git(repo_path, "worktree", "prune")
+    async with _admin_lock():
+        await _git(repo_path, "worktree", "prune")
 
 
 async def _is_registered(repo_path: Path, worktree_path: Path) -> bool:
@@ -94,7 +109,8 @@ async def _branch_exists(repo_path: Path, branch: str) -> bool:
 
 async def remove(repo_path: Path, worktree_path: Path) -> None:
     """Remove the worktree's directory; the branch is kept."""
-    await _git(repo_path, "worktree", "remove", "--force", str(worktree_path))
+    async with _admin_lock():
+        await _git(repo_path, "worktree", "remove", "--force", str(worktree_path))
 
 
 async def has_uncommitted_changes(worktree_path: Path) -> bool:

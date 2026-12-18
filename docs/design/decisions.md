@@ -38,7 +38,7 @@
 - 一個 run 由同一個可取消的工作負責到結案；執行時間從建立時起算；Stop 不回滾已完成的動作（39）。
 - 建立 run、Stop、封存共用每個任務一把鎖（40）。取消前先等工作真的開始；已經要求取消的不再取消第二次（82、88）；API 的這幾個請求用 `asyncio.shield` 包住（101）。
 - Worktree 放在資料目錄的 `worktrees/<專案名>/task-<編號>`，從 fetch 之後的遠端預設分支切出；branch 叫 `asv/task-<編號>-<標題>`（65、66、67）。
-- 同一時間只進行一個 `git fetch`（132）。
+- 同一時間只進行一個 `git fetch`（132）；fetch 與新增、移除、清理 worktree 共用同一把鎖，彼此不同時執行（200）。
 - 建 worktree 或封存做到一半中斷時，下一次接著完成（154）。
 
 ## 發布：commit、push、開 PR
@@ -165,7 +165,6 @@
 - Agent 自己 `git add` 衝突標記時收尾攔不到；本機合併沒衝突但 GitHub 說有時，run 以錯誤結束
 - 留言被編輯後不會再餵回；任務第一次被查到時 PR 上原本的留言也會餵回；工具不回覆、不解決 PR 上的留言
 - 「處理過留言後 `changes_requested` 不再擋住流程」（125）沒有實測
-- 測試 `test_worktree.py::test_tasks_started_at_the_same_time_do_not_fight_over_the_fetch` 偶爾在 Linux 的 CI 失敗（`git worktree add` 出錯，PR #49 重跑後通過）；兩個任務同時建 worktree 時，程式或測試可能還有競爭，`0.4` 之後再查
 - 點通知不會開啟看板，也不知道使用者是否關掉了通知
 - Diff 只有已 commit 的內容
 - PR 結束後 worktree 不會自動清掉（排在階段 8）；專案設定只能用 CLI 的 `project add` 改

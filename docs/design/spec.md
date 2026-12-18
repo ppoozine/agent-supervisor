@@ -172,7 +172,7 @@ Agent 的推理內容與計畫更新也記成 `agent_message`，在 `payload` �
 | --- | --- |
 | 位置 | 資料目錄下的 `worktrees/<專案名>/task-<任務編號>`，預設是 `~/.agent-supervisor/worktrees/…` |
 | branch 名稱 | `asv/task-<任務編號>-<標題的英數字>`，最長 60 個字元；標題沒有英數字時只用編號 |
-| 基底 | 先 `git fetch`，再從遠端的預設分支（`origin/<default_branch>`）切出來。不受本機預設分支是否更新影響，也不動使用者自己的工作目錄。同一時間只進行一個 `git fetch`：同一個 repo 的 worktree 共用同一份 git 資料，同時 fetch 會互搶鎖 |
+| 基底 | 先 `git fetch`，再從遠端的預設分支（`origin/<default_branch>`）切出來。不受本機預設分支是否更新影響，也不動使用者自己的工作目錄。同一時間只進行一個 `git fetch`、`worktree add`、`worktree remove` 或 `worktree prune`：同一個 repo 的 worktree 共用同一份 git 資料，同時 fetch 會互搶鎖，prune 會刪掉另一個任務正在建立的 worktree |
 | 專案登記 | 記下 repo 路徑、GitHub 的 `owner/name`、預設分支、是否要求 review。GitHub repo 與預設分支可以從 `origin` 自動讀出 |
 
 任務的工作目錄如果不是這個工具建立的 worktree（沒有自己的 branch），準備階段會拒絕執行，封存時也不會去動那個目錄。
