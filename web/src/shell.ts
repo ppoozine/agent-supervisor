@@ -2,7 +2,7 @@
 // Binary frames are terminal bytes; text frames are JSON control messages.
 
 /** Why the daemon ended the shell, or why there is none. */
-export type ClosedReason = 'exited' | 'restarted' | 'archived' | 'shutdown' | 'unavailable'
+export type ClosedReason = 'exited' | 'closed' | 'restarted' | 'archived' | 'shutdown' | 'unavailable'
 
 export type ShellMessage =
   | { type: 'opened'; shell: string; cwd: string }
@@ -25,6 +25,8 @@ export function closedNotice(message: Extract<ShellMessage, { type: 'closed' }>)
       return null
     case 'exited':
       return `Shell exited${message.exit_code === null ? '' : ` with code ${message.exit_code}`}. Press Restart to start a new one.`
+    case 'closed':
+      return 'The shell was closed. Press Restart to start a new one.'
     case 'archived':
       return 'The task was archived, so its shell was closed.'
     case 'shutdown':

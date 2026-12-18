@@ -2,7 +2,7 @@
 
 **產品方向**　以桌面應用程式為主要入口。在同一個工作空間切換專案、指揮多個 coding agent、開多個 Terminal，從提出目標一路做到驗收 PR。
 
-**目前進度**　階段 0–5 已完成。公開版 `v0.4.0` 使用本機 Web 看板，每個任務有一個 Shell。階段 6 的[本機 Mac 預覽版](guide/usage.md#mac-desktop-preview)已能從 Finder 啟動，並排查看 Chat、Diff 與下方 Shell，從 Chat 檢視成果片段。正式桌面版、多 Terminal 和主 agent 尚未發布。
+**目前進度**　階段 0–5 已完成。公開版 `v0.4.0` 使用本機 Web 看板，每個任務有一個 Shell。階段 6 的[本機 Mac 預覽版](guide/usage.md#mac-desktop-preview)已能從 Finder 啟動，並排查看 Chat、Diff 與下方 Shell，從 Chat 檢視成果片段。[多 Terminal API](guide/http-api.md#task-terminals) 已加入開發版。正式桌面版、多 Terminal 操作介面和主 agent 尚未發布。
 
 ## Using agsv today
 

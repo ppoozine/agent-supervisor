@@ -107,6 +107,9 @@
 
 ## 介面
 
+- 每任務保留一個預設 Shell 和七個額外 Terminal，各保留 256 KiB 輸出。額外 Terminal 以明確操作建立，按 ID 連線不啟動程序。新增、重啟和刪除使用與 WebSocket 一樣的來源檢查（211）。
+- 建立 Terminal 與封存共用 Runner 的任務鎖，封存通過檢查後先清理全部 Terminal 再移除 worktree（212）。
+
 - Desktop 和 Web 共用工作空間，切換任務時只在視窗記憶體保留各自草稿。Needs you 即時列出跨專案待處理任務。每次進入任務須主動開啟 Shell（209）。
 - Artifacts 先支援 agent 回覆中的靜態片段，Markdown 使用既有渲染器，其他格式僅顯示文字（210）。
 
@@ -125,7 +128,7 @@
 - 視覺方向是 A · Calm：中性色為主、只有一個靛藍強調色、細邊框不用陰影；字型用 Inter 與 JetBrains Mono，但不從網路載入（186）。
 - Chat 左右分邊：你的訊息靠右，agent 與 reviewer 靠左，系統與自動的事件置中（187）。連續三個以上的動作收成一行摘要；agent 訊息用自己寫的小轉換器照 markdown 顯示，不設 HTML（198）。
 - Diff 照 GitHub 的排法（舊／新行號、符號欄）與 Primer 的 `diffBlob` 色票；頁首只顯示有意義的狀態，Stop 只在 run 執行中出現；側欄分區、專案有圖示、任務掛在導引線上（198）。
-- Shell：WebSocket 加 xterm.js，新增 `websockets` 與 `@xterm/xterm`、`@xterm/addon-fit`（195）。目前 Web 版每個任務一個 shell（桌面規劃見第 204 筆），離開頁面後繼續跑、重連時送最近的輸出；Restart、封存、daemon 停止時關掉；輸入不記進事件（196）。WebSocket 只接受看板自己的頁面（`Origin` 存在且等於 `Host`），Vite proxy 只改寫 dev server 自己頁面的連線；用 `os.login_tty` 的啟動器讓 shell 有控制終端機（197）。
+- Shell：WebSocket 加 xterm.js，新增 `websockets` 與 `@xterm/xterm`、`@xterm/addon-fit`（195）。目前 Web 介面操作預設 shell，離開頁面後繼續跑、重連時送最近的輸出；Restart、封存、daemon 停止時關掉；輸入不記進事件（196）。WebSocket 只接受看板自己的頁面（`Origin` 存在且等於 `Host`），Vite proxy 只改寫 dev server 自己頁面的連線；用 `os.login_tty` 的啟動器讓 shell 有控制終端機（197）。
 - Archive 是獨立的畫面（`#/archive`，表格、依結果篩選、搜尋）；看板與 Archive 共用專案篩選，記在 `localStorage`。側欄在看板列出各專案進行中的任務，在 Archive 只列專案（188）。
 - 設定頁只能看不能改：Agents、GitHub、Projects、Usage、Limits and permissions（189）。最後一區用唯讀的 `GET /api/config`：只回畫面要用的欄位與 daemon 實際讀的設定檔路徑；兩個次數上限是常數，標成「fixed」（194）。
 

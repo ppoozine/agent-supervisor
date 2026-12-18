@@ -496,10 +496,10 @@ async def test_unexpected_failure_still_answers_in_the_agreed_shape(
     created = await api.task([session_started(), result()])
     await api.finished(created["id"])
 
-    async def broken_archive(task_id: int) -> None:
+    async def broken_archive(task: db.Task) -> None:
         raise RuntimeError("git worktree remove failed")
 
-    monkeypatch.setattr(api.supervisor.runner, "archive", broken_archive)
+    monkeypatch.setattr(api.supervisor.runner, "_archive", broken_archive)
 
     response = await api.client.post(f"/api/tasks/{created['id']}/archive")
 

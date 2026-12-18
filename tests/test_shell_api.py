@@ -63,6 +63,11 @@ class Server:
         url = f"ws://127.0.0.1:{self.port}/api/tasks/{task_id}/shell{suffix}"
         return connect(url, origin=self.origin if origin == "same" else origin)  # type: ignore[arg-type]
 
+    def terminal(self, task_id: int, terminal_id: str, origin: str | None = "same") -> Any:
+        """Attach to an existing terminal ID without creating one."""
+        url = f"ws://127.0.0.1:{self.port}/api/tasks/{task_id}/terminals/{terminal_id}"
+        return connect(url, origin=self.origin if origin == "same" else origin)  # type: ignore[arg-type]
+
     async def post(self, path: str) -> httpx.Response:
         async with httpx.AsyncClient(base_url=self.origin) as client:
             return await client.post(path, headers={"Origin": self.origin})
@@ -248,13 +253,177 @@ async def test_an_archive_that_is_refused_leaves_the_shell_running(
     task_id = int(task["id"])
     await api.agent_started(1)
     try:
-        async with server.shell(task_id) as socket:
+        terminal = (await server.post(f"/api/tasks/{task_id}/terminals")).json()
+        async with (
+            server.shell(task_id) as socket,
+            server.terminal(task_id, terminal["id"]) as other,
+        ):
             await read_until(socket, r".")  # the shell is up
             response = await server.post(f"/api/tasks/{task_id}/archive")
 
             assert response.status_code == 409, response.text
             await socket.send(b"echo still-here-$((7+7))\n")
             await read_until(socket, r"still-here-14")
+            await other.send(b"echo also-here-$((7+8))\n")
+            await read_until(other, "also-here-15")
     finally:
         release.set()
         await api.finished(task_id)
+
+
+async def test_independent_terminals_and_legacy_shell(api: Api, server: Server) -> None:
+    """Connections, sizes, output, state and lifecycle are isolated within one worktree."""
+    task_id = await finished_task(api)
+    base = f"/api/tasks/{task_id}/terminals"
+    async with httpx.AsyncClient(
+        base_url=server.origin, headers={"Origin": server.origin}
+    ) as client:
+        events = await db.list_events(api.conn, task_id)
+        assert (await client.get(base)).json() == []
+        first, second = await asyncio.gather(client.post(base), client.post(base))
+        assert first.status_code == second.status_code == 201
+        a, b = first.json()["id"], second.json()["id"]
+        assert a != b
+        async with (
+            server.terminal(task_id, a) as left,
+            server.terminal(task_id, b) as right,
+            server.shell(task_id) as default,
+        ):
+            await read_until(default, r".")
+            listing = (await client.get(base)).json()
+            assert len(listing) == 3
+            assert sum(t["default"] for t in listing) == 1
+            assert {t["id"] for t in listing if not t["default"]} == {a, b}
+            await left.send(json.dumps({"type": "resize", "rows": 37, "cols": 94}))
+            await left.send(b"export SIDE=left; echo $SIDE-$$; stty size\n")
+            seen = await read_until(left, r"37 94")
+            old_pid = int(re.findall(r"left-(\d+)", seen)[-1])
+            await right.send(b"echo ${SIDE:-right}-$$; stty size\n")
+            seen = await read_until(right, r"24 80")
+            assert "left" not in seen
+            right_pid = int(re.findall(r"right-(\d+)", seen)[-1])
+            assert old_pid != right_pid
+            assert (await client.post(f"{base}/{a}/restart")).json() == first.json()
+            assert (await next_control(left))["reason"] == "restarted"
+            await wait_until_gone(old_pid)
+            async with server.terminal(task_id, a) as replacement:
+                await replacement.send(b"echo new-$$\n")
+                output = await read_until(replacement, r"new-\d+")
+                assert "left" not in output
+                assert (await client.delete(f"{base}/{a}")).json() == {"closed": True}
+                assert (await next_control(replacement))["reason"] == "closed"
+            assert (await client.delete(f"{base}/{a}")).status_code == 404
+            async with server.terminal(task_id, a) as stale:
+                assert (await next_control(stale))["reason"] == "unavailable"
+            assert (await client.post(f"/api/tasks/{task_id}/shell/restart")).json() == {
+                "restarted": True
+            }
+            assert (await next_control(default))["reason"] == "restarted"
+            await right.send(b"echo live-$$\n")
+            await read_until(right, f"live-{right_pid}")
+
+        async with server.terminal(task_id, b) as again:
+            await read_until(again, f"live-{right_pid}")
+            await again.send(b"echo same-$$\n")
+            await read_until(again, f"same-{right_pid}")
+            await again.send(b"exit 17\n")
+            assert (await next_control(again))["exit_code"] == 17
+        assert (await client.get(base)).json() == [{**second.json(), "state": "exited"}]
+        async with server.terminal(task_id, b) as ended:
+            await read_until(ended, f"same-{right_pid}")
+            assert await next_control(ended) == {
+                "type": "closed",
+                "reason": "exited",
+                "exit_code": 17,
+            }
+        assert (await client.post(f"{base}/{b}/restart")).json() == second.json()
+        assert await db.list_events(api.conn, task_id) == events
+
+
+async def test_terminal_ids_are_task_scoped_and_archive_cleans_all(
+    api: Api, server: Server
+) -> None:
+    first = await finished_task(api)
+    other = await finished_task(api)
+    base = f"/api/tasks/{first}/terminals"
+    a, b = [(await server.post(base)).json()["id"] for _ in range(2)]
+    foreign = f"/api/tasks/{other}/terminals/{a}"
+    async with httpx.AsyncClient(
+        base_url=server.origin, headers={"Origin": server.origin}
+    ) as client:
+        assert (await client.delete(foreign)).status_code == 404
+        assert (await client.post(f"{foreign}/restart")).status_code == 404
+        async with server.terminal(other, a) as wrong:
+            assert (await next_control(wrong))["reason"] == "unavailable"
+        async with (
+            server.terminal(first, a) as left,
+            server.terminal(first, b) as right,
+            server.shell(first) as default,
+            server.shell(other) as untouched,
+        ):
+            for socket in (left, right, default, untouched):
+                await read_until(socket, r".")
+            shells = [t.shell for t in server.shells.terminals(first)]
+            assert len(shells) == 3
+            assert (await client.post(f"/api/tasks/{first}/archive")).status_code == 200
+            for socket in (left, right, default):
+                assert (await next_control(socket))["reason"] == "archived"
+            for shell in shells:
+                await wait_until_gone(shell.pid)
+            assert (await client.get(base)).json() == []
+            assert (await client.post(base)).status_code == 409
+            await untouched.send(b"echo ok-$((6+1))\n")
+            await read_until(untouched, "ok-7")
+
+
+async def test_terminal_actions_and_attach_require_board_origin(api: Api, server: Server) -> None:
+    task_id = await finished_task(api)
+    base = f"/api/tasks/{task_id}/terminals"
+    terminal = (await server.post(base)).json()
+    tid = terminal["id"]
+    pid = server.shells.lookup(task_id, tid).shell.pid
+    async with httpx.AsyncClient(base_url=server.origin) as client:
+        for origin in (None, "http://localhost:5173", "https://example.org"):
+            headers = {"Origin": origin} if origin else {}
+            refused_post = await client.post(base, headers=headers)
+            assert refused_post.status_code == 403
+            assert refused_post.json()["error"]["code"] == "forbidden"
+            assert (await client.post(f"{base}/{tid}/restart", headers=headers)).status_code == 403
+            assert (await client.delete(f"{base}/{tid}", headers=headers)).status_code == 403
+            with pytest.raises(InvalidStatus) as refused:
+                async with server.terminal(task_id, tid, origin=origin):
+                    pass
+            assert refused.value.response.status_code == 403
+        assert (await client.get(base)).json() == [terminal]
+        assert server.shells.lookup(task_id, tid).shell.pid == pid
+
+
+async def test_no_start_during_worktree_removal(
+    api: Api, server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    task_id = await finished_task(api)
+    base = f"/api/tasks/{task_id}"
+    runner = api.supervisor.runner
+    original = runner._archive
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def pause_removal(task: db.Task) -> None:
+        entered.set()
+        await release.wait()
+        await original(task)
+
+    monkeypatch.setattr(runner, "_archive", pause_removal)
+    archive = asyncio.create_task(server.post(f"{base}/archive"))
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        async with server.shell(task_id) as socket:
+            creating = asyncio.create_task(server.post(f"{base}/terminals"))
+            release.set()
+            assert (await archive).status_code == 200
+            assert (await creating).status_code == 409
+            assert (await next_control(socket))["reason"] == "unavailable"
+    finally:
+        release.set()
+        await archive
+    assert server.shells.terminals(task_id) == []

@@ -47,6 +47,7 @@ describe('what the page says when the shell ends', () => {
     expect(closedNotice({ type: 'closed', reason: 'exited', exit_code: 3 })).toBe(
       'Shell exited with code 3. Press Restart to start a new one.',
     )
+    expect(closedNotice({ type: 'closed', reason: 'closed', exit_code: null })).toMatch(/closed/)
     expect(closedNotice({ type: 'closed', reason: 'archived', exit_code: null })).toMatch(/archived/)
     expect(closedNotice({ type: 'closed', reason: 'shutdown', exit_code: null })).toMatch(/stopped/)
     expect(closedNotice({ type: 'closed', reason: 'unavailable', exit_code: null })).toMatch(/no worktree/)
