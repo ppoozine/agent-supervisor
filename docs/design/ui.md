@@ -31,7 +31,7 @@
 
 ## 版面總覽
 
-桌面與 Web 共用[桌面原型](mockups/desktop.html)的框架。原生視窗按鈕由系統提供。工具列高 42px，左側收合側欄和 New task，中間顯示專案和任務編號或頁名，右側選擇主題，未封存的任務另有 Toggle shell。窄視窗從工具列收起 Shell 會回到原分頁。
+桌面與 Web 共用[桌面原型](mockups/desktop.html)的框架。原生視窗按鈕由系統提供。工具列高 42px，左側收合側欄和 New task（看板只在頁首保留開單按鈕），中間顯示專案和任務編號或頁名，右側選擇主題，未封存的任務另有 Toggle shell。窄視窗從工具列收起 Shell 會回到原分頁。
 
 - 側欄寬 238px，底色使用 `--color-sidebar`。收合成 56px 的圖示列，偏好記在 `localStorage`。儲存失敗仍可在本次操作切換。
 - 上方為 Agent Supervisor 與 Needs you。專案名稱篩選看板，旁邊的箭頭只收合該專案的任務。選取的任務用 `--color-you-bubble` 底和 `--color-accent` 文字；圓點沿用欄位顏色。底部列出 Board、Archive、連線狀態與 Settings。
@@ -46,7 +46,7 @@
 
 草稿：`mockups/board.html`、`mockups/board-project-filter.html`。
 
-**頁首**：左邊是「Board | Archive」的分段切換（`role="tablist"`）、專案篩選按鈕、一行摘要（「6 active · 2 need you」，用目前篩選後的卡片算）；右邊是主要按鈕「New task」。
+**頁首**：左邊是「Board | Archive」的底線分頁（`role="tablist"`）、專案篩選按鈕、一行摘要（「6 active · 2 need you」，用目前篩選後的卡片算）；右邊是主要按鈕「New task」。
 
 **四欄**：Working、Needs you、In review、Ready to merge。欄位標題是圓點、名稱、張數；空的欄位顯示虛線框與淡色的「Nothing here」（篩選按鈕已經寫了專案名稱，不再重複）。欄位標題的張數是圓角的小膠囊。欄寬平均分配，窄視窗時自動換行（`repeat(auto-fit, minmax(240px, 1fr))`）。
 
@@ -74,8 +74,8 @@
 
 草稿：`mockups/archive.html`。取代原本看板底下的 Archive 區（決策第 188 筆）。
 
-- 頁首同看板：分段切換停在「Archive」、專案篩選（和看板共用同一個選擇）、右邊是搜尋框（「Search title or branch」，比對標題與 branch，不分大小寫）。
-- 頁首下面一列結果的篩選：「All 25」「Merged 19」「PR closed 2」「Archived by you 4」，數字是目前專案篩選之下的張數。
+- 頁首同看板：底線分頁停在「Archive」、專案篩選（和看板共用同一個選擇）、右邊是搜尋框（「Search title or branch」，比對標題與 branch，不分大小寫）。
+- 頁首下面一列結果的篩選：「All 25」「Merged 19」「PR closed 2」「Archived by you 4」，數字是目前專案篩選之下的張數。搜尋或結果篩選後若無符合項目，可清除這兩個條件並保留專案選擇。
 - 表格：Task、Project、Agent、Outcome、PR、Finished、Usage。結果用圓點加文字：Merged（強調色）、PR closed（灰）、Archived by you（灰色空心）。窄視窗時表格可以左右捲動。
 - 排序：完成時間新的在上。結果與完成時間的來源：`pr_state` 是 `merged` / `closed` 時是 PR 的結果，否則是你封存的（`archived_at`）；完成時間用 `archived_at`，沒有時用 `updated_at`。
 - 點一列打開任務詳情；已封存的任務只能看（輸入框換成說明，沿用）。
@@ -202,7 +202,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 草稿：`mockups/dialog-new-task.html`、`dialog-add-project.html`。
 
-共通：白底、12px 圓角、半透明的深色遮罩；標題列是標題與關閉按鈕（`aria-label="Close"`），底部一列左邊是快捷鍵說明（「⌘↵ to start」），右邊是「Cancel」與主要按鈕。API 的錯誤訊息（`message`）顯示在對應欄位下方或按鈕上方；送出中主要按鈕顯示「Working…」、不能關閉。Escape 關閉。
+共通：主題面板底色、12px 圓角、半透明遮罩。小視窗只捲動表單欄位，保留標題與送出按鈕；標題列是標題與關閉按鈕（`aria-label="Close"`），底部一列左邊是快捷鍵說明（「⌘↵ to start」），右邊是「Cancel」與主要按鈕。API 的錯誤訊息（`message`）顯示在對應欄位下方或按鈕上方；送出中主要按鈕顯示「Working…」、不能關閉。Escape 關閉。
 
 ### New task
 
@@ -232,7 +232,7 @@ PR 還開著時出現，說明封存不會關掉 PR、不能取消封存（沿�
 
 草稿：`mockups/settings.html`。**只能看，不能改**（決策第 189 筆）。
 
-- 頁首是麵包屑「Board / Settings」，可直接回看板。側欄上方列出「Settings」區段：Agents、GitHub、Projects、Usage、Limits and permissions，點了捲到該區。
+- 設定頁的頁首固定在捲動區上方，從側欄回看板。側欄上方列出「Settings」區段：Agents、GitHub、Projects、Usage、Limits and permissions，點了捲到該區。
 - 頁首：「Settings」、上次檢查的時間（`checked_at`）、「Check again」（`POST /api/setup/check`）。下面一段說明（沿用現在的文字：agsv 不幫你登入、不存金鑰）。
 - 每一區是白底、細邊框的卡片。
 
@@ -302,7 +302,7 @@ Reviewer 泡泡的底色與邊框、diff 的行、各種淡底色用 `color-mix(
 ## 字與間距
 
 - 字型：`--font-sans` 是 `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`，`--font-mono` 是 `"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace`。**不從網路載入字型**（本機工具不連外），裝了 Inter 與 JetBrains Mono 的電腦會用到，沒裝時用系統字型。要不要把字型檔打包進來，另外決定。
-- 字級：內文與卡片標題 13px，次要資訊 12px，小標籤 11px，頁面標題 16px，設定頁的頁面標題 18px。
+- 字級：內文 13px、卡片標題 14px，次要資訊 12px，小標籤 11px，頁面標題 16px，設定頁的頁面標題 18px。
 - 字重：一般 400、標題與名稱 500 到 600；不用 700 以上。
 - 間距：4px 為一單位；卡片內距 12px，欄位之間 16px，頁面左右 24px。
 - 圓角：`--radius-sm` 6px（按鈕、輸入框、動作列）、`--radius-md` 8px（卡片、面板）、`--radius-lg` 12px（對話框）；泡泡 10px，靠說話者那一角 2px。

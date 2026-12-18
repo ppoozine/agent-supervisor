@@ -28,6 +28,10 @@ AGSV_ARCHIVE="dist/preview.XXXXXX/Agent-Supervisor-macOS-arm64.zip" uv run --loc
 | 同一份資料重開 | 重新輪詢後保留原 PR、未提交檔案與兩次 run。第一次成功，第二次顯示 Needs you / Interrupted。Terminal 清單為空，兩條輸入各執行一次，只建立一次 PR |
 | 關窗與退出 | Rust 測試覆蓋共用的退出判斷。取消後保留管線，重入不重複詢問，確認後關管線並等待服務結束。連到既有 daemon 時直接退出視窗 |
 
+## 任務 36 · 2026-12-19 複驗
+
+同一台 Apple Silicon Mac 重新建置，ZIP 的 SHA-256 為 `f3c1c959d1326989716775af7ede5d5fc7f74799f4c8059134a31a72acce2439`。校驗、解壓、ad hoc 驗簽、兩次啟動、模擬發布與中斷復原均通過。驗證 ZIP 到取得模擬 PR 為 9.8 秒。另以 [Chromium 檢查工作區](desktop.md) 的深淺色、窄視窗與分割操作。上述實測均使用暫存資料。
+
 ## 仍需人工驗收
 
 - 在乾淨的使用者帳號備妥 Git、gh 和已登入的 agent，使用獲准發布 PR 的測試 repo。由新使用者從解壓、Finder 開啟到在看板找到真實 PR 計時，目標 15 分鐘內。上述自動測試時間不能用來判定達標。

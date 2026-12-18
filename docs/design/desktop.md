@@ -10,7 +10,15 @@
 
 [深色](screenshots/workspace33-dark.png) · [淺色](screenshots/workspace33-light.png) · [窄視窗](screenshots/workspace33-narrow.png) · [原型對照](mockups/desktop.png)
 
-以 Chromium 載入實際建置的共用介面，使用暫存 Git 專案、模擬 agent 與 GitHub、兩個本機 Shell。截圖不含 macOS 系統視窗外框。1440 × 920 下切換配色、收合側欄與 Shell，兩個 WebSocket 保持連線，仍可輸入指令。690 × 480 下核對分頁與工具列。任務內容與 Terminal 工具列留待任務 34、35 調整。
+以 Chromium 載入實際建置的共用介面，使用暫存 Git 專案、模擬 agent 與 GitHub、兩個本機 Shell。截圖不含 macOS 系統視窗外框。1440 × 920 下切換配色、收合側欄與 Shell，兩個 WebSocket 保持連線，仍可輸入指令。690 × 480 下核對分頁與工具列。
+
+### 任務 34–36 的實作截圖
+
+以下為暫存資料與模擬服務。使用 Chromium 檢查共用介面，另以實際 Tauri 預覽檔驗證啟動及復原。真人首次使用的驗收仍見[待驗項目](desktop-acceptance.md)。
+
+- 任務 34　[對話與 Diff](screenshots/workspace34-dark.png)、[成果卡片與來源](screenshots/workspace34-light.png)、[唯讀命令紀錄](screenshots/workspace34-commands.png)。
+- 任務 35　[左右分割](screenshots/workspace35-dark.png)、[上下分割](screenshots/workspace35-light.png)、[窄視窗](screenshots/workspace35-shell-small.png)。在兩個 Shell 執行指令，拖曳底部高度與分隔線，切換方向、主題與收合後仍使用原有兩條連線。
+- 任務 36　[看板](screenshots/workspace36-board.png)、[封存](screenshots/workspace36-archive.png)、[設定](screenshots/workspace36-settings.png)、[開單](screenshots/workspace36-new-task.png)、[690 × 480 開單](screenshots/workspace36-small-task.png)。檢查搜尋無結果後清除條件、從設定開啟新增專案及任務對話框、Escape 關閉、切回任務後操作兩個 Shell。
 
 ### 任務 28 的成果來源與隔離
 
