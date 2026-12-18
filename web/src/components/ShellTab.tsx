@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { useEffect, useRef, useState } from 'react'
 
 import { errorMessage } from '../api'
@@ -258,14 +259,25 @@ export function ShellTab({
         <span className="shell-cwd" title={where?.cwd}>
           {where?.cwd}
         </span>
-        <button className="ghost text-xs" onClick={() => terminal?.clear()}>
-          Clear
+        <button
+          className="frame-control"
+          title="Clear"
+          aria-label="Clear"
+          onClick={() => terminal?.clear()}
+        >
+          <WorkspaceIcon name="clear" />
         </button>
-        <button className="ghost text-xs" onClick={() => onAction('Restart')}>
-          Restart
+        <button
+          className="frame-control"
+          title="Restart"
+          aria-label="Restart"
+          onClick={() => onAction('Restart')}
+        >
+          <WorkspaceIcon name="refresh" />
         </button>
         <button
           className="ghost text-xs"
+          title={`Close ${label}`}
           aria-label={`Close ${label}`}
           onClick={() => onAction('Close')}
         >

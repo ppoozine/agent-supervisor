@@ -8,6 +8,8 @@ import {
   restartTerminal,
   type TaskTerminal,
 } from '../api'
+import { ResizeHandle } from './ResizeHandle'
+import { WorkspaceIcon } from './WorkspaceBar'
 import { Dialog } from './Dialog'
 import { ShellTab, type Status } from './ShellTab'
 
@@ -27,6 +29,7 @@ export function TerminalDock({ taskId, visible, isAgentWorking, dockControls, on
   const [items, setItems] = useState<TaskTerminal[]>([])
   const [focus, setFocus] = useState('')
   const [pair, setPair] = useState<string[]>([])
+  const [ratios, setRatios] = useState({ right: 50, down: 50 })
   const [direction, setDirection] = useState<Direction>('right')
   const [visited, setVisited] = useState<Set<string>>(new Set())
   const [status, setStatus] = useState<Record<string, Status>>({})
@@ -157,7 +160,7 @@ export function TerminalDock({ taskId, visible, isAgentWorking, dockControls, on
   return (
     <>
       <div className="terminal-strip">
-        <div role="group" aria-label="Terminals" className="flex min-w-24 flex-1 overflow-x-auto">
+        <div role="group" aria-label="Terminals" className="flex min-w-24 overflow-x-auto">
           {items.map((item) => (
             <button
               key={item.id}
@@ -186,8 +189,9 @@ export function TerminalDock({ taskId, visible, isAgentWorking, dockControls, on
           disabled={busy || full}
           onClick={() => add()}
         >
-          ＋
+          <WorkspaceIcon name="add" />
         </button>
+        <span className="flex-1" />
         {active && (
           <>
             {(['right', 'down'] as const).map((axis) => (
@@ -251,7 +255,7 @@ export function TerminalDock({ taskId, visible, isAgentWorking, dockControls, on
           disabled={busy}
           onClick={() => void refresh()}
         >
-          ↻
+          <WorkspaceIcon name="refresh" />
         </button>
         {dockControls}
       </div>
@@ -283,7 +287,10 @@ export function TerminalDock({ taskId, visible, isAgentWorking, dockControls, on
                 aria-label={label}
                 hidden={!shown}
                 data-focused={active === id}
-                style={{ order: panes.indexOf(id) }}
+                style={{
+                  order: panes.indexOf(id) * 2,
+                  flexGrow: panes[0] === id ? ratios[direction] : 100 - ratios[direction],
+                }}
                 className="terminal-pane"
                 onPointerDown={() => setFocus(id)}
                 onFocus={() => setFocus(id)}
@@ -305,6 +312,17 @@ export function TerminalDock({ taskId, visible, isAgentWorking, dockControls, on
               </section>
             )
           })}
+          {split && (
+            <ResizeHandle
+              label="Resize terminal panes"
+              orientation={direction === 'right' ? 'vertical' : 'horizontal'}
+              minimum={30}
+              maximum={70}
+              initial={50}
+              value={ratios[direction]}
+              onChange={(value) => setRatios((current) => ({ ...current, [direction]: value }))}
+            />
+          )}
         </div>
       )}
       {confirm && (

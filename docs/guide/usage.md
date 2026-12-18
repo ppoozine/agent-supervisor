@@ -218,6 +218,10 @@ existing terminals and opens the first one. If there are none, it starts your sh
   layout without starting another process.
 - To see two existing terminals together, use **Pair…**. Click inside a pane to direct
   input to it. **Unsplit** keeps the focused pane visible. Other tabs keep running.
+- Drag the divider above the dock on wide windows or between two panes. Focus a divider
+  and use the arrow keys for small changes, Home or End for the limits, and Enter or a
+  double-click to reset. **Expand shell** and **Restore height** preserve your chosen height.
+  The two split directions remember their sizes separately while you stay on the task.
 - **Clear** clears the local screen. **Restart** replaces that terminal's process.
   **×** closes the terminal and frees its slot. Both destructive actions ask first.
   Exited terminals keep their slot and recent output until you restart or close them.

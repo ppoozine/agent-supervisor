@@ -20,6 +20,7 @@ import { DiffTab } from './DiffTab'
 import { ArtifactsTab, collectArtifacts } from './ArtifactsTab'
 import { ChatTab } from './ChatTab'
 import { AgentTerminal } from './AgentTerminal'
+import { ResizeHandle } from './ResizeHandle'
 import { TerminalDock } from './TerminalDock'
 import { EventsTab, RunsTab } from './TaskTabs'
 import { StatusLabel } from './StatusLabel'
@@ -98,7 +99,9 @@ export function TaskPage(props: TaskPageProps) {
   const terminalVisible = wide ? agentTab === 'Agent Terminal' : tab === 'Agent Terminal'
   const [hasOpenedShell, setHasOpenedShell] = useState(false)
   const [dockOpen, setDockOpen] = useState(false)
+  const [dockHeight, setDockHeight] = useState(34)
   const [expanded, setExpanded] = useState(false)
+  const height = expanded ? 56 : dockHeight
   const shellVisible = wide ? dockOpen : tab === 'Shell'
   const [localDraft, setLocalDraft] = useState('')
   const messageText = props.draft ?? localDraft
@@ -577,8 +580,27 @@ export function TaskPage(props: TaskPageProps) {
       {shellVisible && isArchived && (
         <p className="shell-placeholder">The worktree was removed when the task was archived.</p>
       )}
+      {wide && shellVisible && !isArchived && (
+        <ResizeHandle
+          label="Resize shell height"
+          orientation="horizontal"
+          fromEnd
+          minimum={24}
+          maximum={56}
+          initial={34}
+          value={height}
+          onChange={(next) => {
+            setExpanded(next === 56)
+            if (next < 56) setDockHeight(next)
+          }}
+        />
+      )}
       {!isArchived && hasOpenedShell && (
-        <div className="shell-host" hidden={!shellVisible} data-expanded={expanded}>
+        <div
+          className="shell-host"
+          hidden={!shellVisible}
+          style={wide ? { flexBasis: height + '%' } : undefined}
+        >
           <TerminalDock
             onExpand={() => setExpanded(true)}
             taskId={taskId}
@@ -587,11 +609,22 @@ export function TaskPage(props: TaskPageProps) {
             dockControls={
               wide && (
                 <>
-                  <button className="ghost text-xs" onClick={() => setExpanded(!expanded)}>
-                    {expanded ? 'Restore height' : 'Expand shell'}
+                  <button
+                    className="frame-control"
+                    aria-label={expanded ? 'Restore height' : 'Expand shell'}
+                    title={expanded ? 'Restore height' : 'Expand shell'}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    <WorkspaceIcon name={expanded ? 'restore' : 'expand'} />
                   </button>
-                  <button className="ghost text-xs" aria-expanded={true} onClick={hideShell}>
-                    Collapse shell
+                  <button
+                    className="frame-control"
+                    aria-expanded={true}
+                    aria-label="Collapse shell"
+                    title="Collapse shell"
+                    onClick={hideShell}
+                  >
+                    <WorkspaceIcon name="chevron" />
                   </button>
                 </>
               )

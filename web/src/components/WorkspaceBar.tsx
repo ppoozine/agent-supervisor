@@ -4,6 +4,11 @@ import type { Project } from '../types'
 import type { SidebarView } from './Sidebar'
 
 const paths = {
+  expand: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+  restore: 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6',
+  refresh: 'M20 10a8 8 0 1 0 0 5M20 4v6h-6',
+  clear: 'M3 6h18M5 12h14M8 18h8',
+
   chat: 'M3 4h18v13H9l-6 4z',
   artifact: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
   diff: 'M5 2h10l4 4v16H5z M9 9h6m-3-3v6m-3 4h6',
