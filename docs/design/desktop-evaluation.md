@@ -45,4 +45,37 @@ dist/launcher/launcher -c 'print("ok")'
 
 實測輸出是 launcher 的路徑與 `['-c', 'print("ok")']`。打包程式把它當成自己的參數。因此直接凍結現有 daemon 會破壞這條啟動路徑。這次只驗證最小案例。
 
-**下一個實驗**　比較攜帶獨立 Python 解譯器與凍結 daemon 加專用 PTY 啟動入口。前者要驗證資源路徑、套件和簽章，後者要驗證固定入口能控制終端機且不接受任意 Python 程式碼。兩者都要用同一組測試確認 adapter entry point、Web 靜態檔、Finder 啟動時的 CLI 路徑、單一 daemon 鎖與中斷清理。用假 adapter，不啟動真實 agent。
+**實驗設計**　比較攜帶獨立 Python 解譯器與凍結 daemon 加專用 PTY 啟動入口。前者要驗證資源路徑、套件和簽章，後者要驗證固定入口能控制終端機且不接受任意 Python 程式碼。兩者都要用同一組測試確認 adapter entry point、Web 靜態檔、Finder 啟動時的 CLI 路徑、單一 daemon 鎖與中斷清理。用假 adapter，不啟動真實 agent。
+
+## 任務 26 · 搬移 Python 執行環境後的實測
+
+在 macOS arm64、CPython 3.13.3、uv 0.13.9 與 PyInstaller 6.22.3 下執行。兩個測試包的端對端檢查與凍結版拒絕任意 Python 程式碼的測試共三項，全數通過。兩邊都從相同的 wheel、鎖定的產品依賴和新建置的看板開始，包含範例 adapter 和 Claude Agent SDK 內附的 CLI。沒有安裝桌面殼。
+
+| 比較項目 | 攜帶 Python | PyInstaller 目錄版 |
+| --- | --- | --- |
+| 本機目錄占用（`du -sh`） | 417 MiB | 375 MiB |
+| PTY | 沿用現有解譯器與啟動行為 | 測試入口只認出既有啟動字串與 `/bin/sh`，直接執行固定的 `login_tty` 和 `execv`，拒絕其他 Python 程式碼 |
+| 載入 adapter | 隨包帶入 Python 套件和 metadata | 透過 [PyInstaller hook](../../tools/desktop/hook-agent_supervisor.py) 在建置時收集 entry point 的模組與 metadata |
+| 安裝後再加第三方 adapter | 尚未驗證安裝位置與相容性 | 本實驗只收集建置時已安裝的 adapter |
+
+### 重跑
+
+從 repo 根目錄執行。需有 uv、Node.js 和 npm，首次建置需要下載 Python 與套件。
+
+```sh
+(cd web && npm ci)
+bash tools/desktop/compare.sh
+```
+
+[建置腳本](../../tools/desktop/compare.sh) 將兩包搬到含空格的路徑，離開 repo 啟動[測試入口](../../tools/desktop/probe.py)。測試包與資料在腳本結束時刪除。這組[端對端檢查](../../tools/desktop/check.py)需要完整建置，獨立於一般的 `uv run pytest`。
+
+- 啟動時讀取三個 adapter 的 entry point，確認能建立物件及找到可執行的 SDK CLI。只把範例 adapter 交給 daemon，GitHub 可用性檢查回傳未安裝。沒有呼叫真實 agent 或測登入。
+- 每次建立暫存 SQLite 與一筆沒有 agent 程序的未結案 run。復原後狀態應為 interrupted。第二個 daemon 使用同一個資料目錄時必須退出，第一個仍可服務 Shell。
+- 從 HTTP 讀回首頁及其引用的資源。其他來源連入 Shell 應得到 403，同源 WebSocket 可在指定的暫存任務目錄啟動 `/bin/sh`。驗證視窗大小、Ctrl+C 中斷前景程序、斷線後 shell 仍在、SIGTERM 結束 daemon 後 shell 消失。
+- 用獨立 HOME 和精簡的 PATH 模擬圖形環境。尚未從 Finder 啟動，不能據此判定它能找到使用者安裝的 codex、gh 或其他 CLI。
+
+### 建議與限制
+
+優先以**攜帶 Python** 進入桌面整合驗證。這次多占約 42 MiB，保留現有 Shell 啟動方式與 Python 套件載入流程。若需要縮小發行體積，再比較實際簽章、壓縮後的大小。PyInstaller 方案仍可行，但測試入口只支援固定的 `/bin/sh`，正式採用前需要設計專用入口，避免長期依賴私有啟動字串。
+
+本機目錄大小不含桌面殼。兩邊都尚未驗證乾淨機器安裝、簽章、公證、真實登入、執行中的 agent 復原或不同架構。桌面殼與 Python 是分開測試的，下一步才把兩者接在一起。
