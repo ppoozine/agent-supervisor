@@ -4,7 +4,13 @@
 
 ## 已實作的本機預覽
 
-任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。任務 30 已接上多 Terminal。任務 31 已加入唯讀 Agent Terminal。[接手驗證](agent-terminal.md)說明為何尚未開放原生互動。以下原型的檔案版本瀏覽仍在規劃中。
+任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。任務 30 已接上多 Terminal。任務 31 已加入唯讀 Agent Terminal。[接手驗證](agent-terminal.md)說明為何尚未開放原生互動。任務 33 已對齊工具列、側欄專案樹與任務標題。下方原型的檔案版本瀏覽仍在規劃中。
+
+### 任務 33 的實作截圖
+
+[深色](screenshots/workspace33-dark.png) · [淺色](screenshots/workspace33-light.png) · [窄視窗](screenshots/workspace33-narrow.png) · [原型對照](mockups/desktop.png)
+
+以 Chromium 載入實際建置的共用介面，使用暫存 Git 專案、模擬 agent 與 GitHub、兩個本機 Shell。截圖不含 macOS 系統視窗外框。1440 × 920 下切換配色、收合側欄與 Shell，兩個 WebSocket 保持連線，仍可輸入指令。690 × 480 下核對分頁與工具列。任務內容與 Terminal 工具列留待任務 34、35 調整。
 
 ### 任務 28 的成果來源與隔離
 

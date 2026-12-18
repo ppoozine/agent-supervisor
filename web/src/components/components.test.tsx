@@ -88,7 +88,7 @@ const run = {
 }
 const idle = makeCard({ has_open_run: false, column: 'Needs you', label: 'Stopped' })
 
-function renderTaskPage(card = makeCard()) {
+function renderTaskPage(card = makeCard(), shellSlot?: HTMLDivElement) {
   vi.mocked(api.getTask).mockResolvedValue(makeDetail(card))
   vi.mocked(api.listEventsAfter).mockResolvedValue([
     makeEvent(1, 'agent_message', { kind: 'message', text: 'working on it' }),
@@ -96,6 +96,7 @@ function renderTaskPage(card = makeCard()) {
   ])
   return render(
     <TaskPage
+      shellSlot={shellSlot}
       taskId={card.id}
       card={card}
       project={project}
@@ -1229,4 +1230,80 @@ test('wide agent terminal keeps Diff and the shell mounted, and Runs returns to 
   fireEvent.click(screen.getByRole('button', { name: /^Run 1/ }))
   expect(screen.getByRole('tab', { name: 'Agent Chat' }).getAttribute('aria-selected')).toBe('true')
   expect(document.activeElement?.getAttribute('data-run')).toBe('1')
+})
+
+test('project disclosure does not navigate or change the board filter', () => {
+  const select = vi.fn()
+  render(
+    <Sidebar
+      projects={[project]}
+      cards={[makeCard()]}
+      openTaskId={7}
+      selectedProjectId={1}
+      view="task"
+      onSelectProject={select}
+      onNewTask={vi.fn()}
+      onAddProject={vi.fn()}
+      newTaskBlocker={null}
+    />,
+  )
+  const bar = within(screen.getByRole('banner'))
+  expect(bar.getByText('demo').title).toBe('/repos/demo')
+  expect(bar.getByText('Task #7')).toBeTruthy()
+  fireEvent.click(button('Collapse demo'))
+  expect(screen.queryByText('Add a power function')).toBeNull()
+  expect(button('Expand demo').getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(button('Expand demo'))
+  expect(screen.getByText('Add a power function').closest('a')?.getAttribute('aria-current')).toBe(
+    'page',
+  )
+  expect(select).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: /^demo/ }))
+  expect(select).toHaveBeenCalledWith(1)
+})
+
+test('the toolbar remembers an explicit theme and can return to system colors', () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const nav = (
+    <Sidebar
+      projects={[]}
+      cards={[]}
+      openTaskId={null}
+      onNewTask={vi.fn()}
+      onAddProject={vi.fn()}
+      newTaskBlocker={null}
+    />
+  )
+  const view = render(nav)
+  const choose = (value: string) =>
+    fireEvent.change(screen.getByLabelText('Theme'), { target: { value } })
+  const root = document.documentElement
+  expect(root.dataset.theme).toBe('dark')
+  choose('light')
+  expect(root.dataset.theme).toBe('light')
+  view.unmount()
+  render(nav)
+  expect(root.dataset.theme).toBe('light')
+  choose('system')
+  expect(root.dataset.theme).toBe('dark')
+})
+
+test('toolbar opens and hides the same shell in the narrow layout', async () => {
+  const slot = document.createElement('div')
+  renderTaskPage(idle, slot)
+  const toggle = await within(slot).findByRole('button', { name: 'Toggle shell' })
+  expect(screen.queryByText('Shell for task 7')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: /^Runs/ }))
+  fireEvent.click(toggle)
+  const shell = screen.getByText('Shell for task 7')
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(toggle)
+  expect(shell.closest('[hidden]')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: /^Runs/ }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.click(toggle)
+  expect(screen.getByText('Shell for task 7')).toBe(shell)
 })

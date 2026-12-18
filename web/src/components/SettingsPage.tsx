@@ -63,7 +63,6 @@ export function SettingsPage({
   return (
     <div className="settings">
       <div className="settings-head">
-        {/* The way back sits where the task page has it: a crumb before the title. */}
         <a className="crumb" href="#/">
           Board <span aria-hidden="true">/</span>
         </a>

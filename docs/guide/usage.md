@@ -95,12 +95,15 @@ shown (`6 active · 2 need you`). Pick a project from the filter, or click its n
 becomes **New task in web-app** with that project already chosen. The browser remembers the
 filter, and the Archive uses the same one.
 
-The sidebar has **New task**, **Board** and **Archive** with their counts, then each project with
-its active tasks. Its colored dots match the board columns; a pulsing dot means a run is active.
-At the bottom are the connection (**Live**, or **Reconnecting…** with a banner over the page while
-the daemon cannot be reached) and **Settings**. Use the collapse button to switch between the
-240px sidebar and a 56px icon rail; the browser remembers that choice. Every screen follows your
-system's light or dark theme.
+The top bar shows the current project and task number or page name. Use **New task** on the
+left to start work. Use **Theme** on the right to choose System (the default), Light or Dark.
+Open terminals change colors without reconnecting. On an unarchived task, **Toggle shell**
+opens or hides the terminal. In a narrow window, hiding it returns to the previous tab.
+
+Use the arrow next to a project to hide or show its tasks without changing the board filter.
+Colored dots match the board columns. A pulsing dot means a run is active. **Board**, **Archive**,
+the connection status and **Settings** are at the bottom of the sidebar. The browser remembers
+your theme and whether you chose the full sidebar or the compact icon rail.
 
 ### The Archive
 

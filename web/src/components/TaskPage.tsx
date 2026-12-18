@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import {
@@ -13,6 +14,7 @@ import {
 import { formatCount, formatUsage, mergeEvents, pullRequestUrl } from '../format'
 import { currentSubmitShortcutLabel, submitOnShortcut } from '../keys'
 import type { Card, EventRow, Project, TaskDetail } from '../types'
+import { WorkspaceIcon } from './WorkspaceBar'
 import { Dialog } from './Dialog'
 import { DiffTab } from './DiffTab'
 import { ArtifactsTab, collectArtifacts } from './ArtifactsTab'
@@ -25,6 +27,7 @@ import { Attempts, Checks, useAgentName } from './TaskCard'
 import { readPreference, savePreference } from '../preferences'
 
 interface TaskPageProps {
+  shellSlot?: HTMLDivElement | null
   draft?: string
   onDraftChange?: (text: string, sent?: string) => void
   taskId: number
@@ -70,7 +73,9 @@ export function TaskPage(props: TaskPageProps) {
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
+  const previousTab = useRef<Tab>('Chat')
   const selectTab = (name: Tab): void => {
+    if (name === 'Shell' && tab !== 'Shell') previousTab.current = tab
     setTab(name)
     if (name === 'Shell') {
       setHasOpenedShell(true)
@@ -215,20 +220,51 @@ export function TaskPage(props: TaskPageProps) {
     }
   }
 
+  const hideShell = (): void => {
+    setDockOpen(false)
+    if (tab === 'Shell') setTab(wide ? agentTab : previousTab.current)
+  }
+
   return (
     <div className="task-page">
+      {props.shellSlot &&
+        !isArchived &&
+        createPortal(
+          <button
+            className="frame-control"
+            title="Toggle shell"
+            aria-label="Toggle shell"
+            aria-expanded={shellVisible}
+            onClick={() => (shellVisible ? hideShell() : selectTab('Shell'))}
+          >
+            <WorkspaceIcon name="terminal" />
+          </button>,
+          props.shellSlot,
+        )}
       <header className="task-header">
         <div className="task-title-row">
-          <a className="crumb" href="#/">
-            Board <span aria-hidden="true">/</span> #{taskId}
-          </a>
-          <h1 className="task-title">{current.title}</h1>
-          <StatusLabel
-            label={current.label}
-            column={current.column}
-            active={current.has_open_run}
-          />
+          <h1 className="task-title" title={current.title}>
+            {current.title}
+          </h1>
           <div className="task-actions">
+            <StatusLabel
+              label={current.label}
+              column={current.column}
+              active={current.has_open_run}
+            />
+            {current.pr_number !== null && (
+              <span className="pr-link">
+                <WorkspaceIcon name="pr" />
+                {prUrl ? (
+                  <a href={prUrl} target="_blank" rel="noreferrer">
+                    PR #{current.pr_number}
+                  </a>
+                ) : (
+                  `PR #${current.pr_number}`
+                )}
+                {current.pr_state !== 'open' && current.pr_state && ` ${current.pr_state}`}
+              </span>
+            )}
             <button
               className="btn"
               onClick={requestArchive}
@@ -249,12 +285,12 @@ export function TaskPage(props: TaskPageProps) {
           </div>
         </div>
         <div className="task-meta">
-          <span>
-            {project?.name} · {agentName(current.agent_type)}
-          </span>
           {current.branch && (
             <span className="inline-flex min-w-0 items-center gap-1">
-              <span className="branch">{current.branch}</span>
+              <WorkspaceIcon name="branch" />
+              <span className="branch" title={current.branch}>
+                {current.branch}
+              </span>
               <button
                 className="ghost px-1 py-0"
                 aria-label="Copy branch name"
@@ -277,18 +313,9 @@ export function TaskPage(props: TaskPageProps) {
               </span>
             </span>
           )}
-          {current.pr_number !== null && (
-            <span>
-              {prUrl ? (
-                <a href={prUrl} target="_blank" rel="noreferrer">
-                  PR #{current.pr_number}
-                </a>
-              ) : (
-                `PR #${current.pr_number}`
-              )}
-              {current.pr_state !== 'open' && current.pr_state && ` ${current.pr_state}`}
-            </span>
-          )}
+          <span>
+            {project?.name} · {agentName(current.agent_type)}
+          </span>
           {/* Only what tells something: no "no conflict" or "fixes 0/3". */}
           <Checks card={current} detailed />
           <Attempts card={current} />
@@ -555,14 +582,7 @@ export function TaskPage(props: TaskPageProps) {
                   <button className="ghost text-xs" onClick={() => setExpanded(!expanded)}>
                     {expanded ? 'Restore height' : 'Expand shell'}
                   </button>
-                  <button
-                    className="ghost text-xs"
-                    aria-expanded={true}
-                    onClick={() => {
-                      setDockOpen(false)
-                      if (tab === 'Shell') setTab(agentTab)
-                    }}
-                  >
+                  <button className="ghost text-xs" aria-expanded={true} onClick={hideShell}>
                     Collapse shell
                   </button>
                 </>

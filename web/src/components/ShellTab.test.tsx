@@ -191,3 +191,16 @@ test('a dropped socket reconnects to its ID without replaying offline input', as
     vi.useRealTimers()
   }
 })
+
+test('theme changes update a live terminal without reopening its socket', async () => {
+  const { terminal, sockets } = await renderShell()
+  terminal.setTheme.mockClear()
+  try {
+    document.documentElement.dataset.theme = 'dark'
+    await vi.waitFor(() => expect(terminal.setTheme).toHaveBeenCalled())
+    expect(sockets).toHaveLength(1)
+    expect(sockets[0].readyState).toBe(1)
+  } finally {
+    delete document.documentElement.dataset.theme
+  }
+})
