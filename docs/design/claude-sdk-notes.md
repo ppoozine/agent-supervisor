@@ -193,3 +193,9 @@
 
 - 已安裝套件：`claude_agent_sdk/types.py`、`client.py`、`_internal/transport/subprocess_cli.py`（0.2.182）
 - 官方文件（`https://code.claude.com/docs/en/` 之下）：`agent-sdk/overview`、`agent-sdk/quickstart`、`agent-sdk/python`、`agent-sdk/sessions`、`agent-sdk/agent-loop`、`agent-sdk/permissions`、`agent-sdk/cost-tracking`、`agent-sdk/claude-code-features`、`agent-sdk/hosting`、`agent-sdk/streaming-vs-single-mode`、`authentication`、`sandboxing`
+
+## 任務 31 · 原生接手（2026-12-18）
+
+- 核對 [CLI 參考](https://code.claude.com/docs/en/cli-reference)、[SDK session 說明](https://code.claude.com/docs/en/agent-sdk/sessions)、[Python API](https://code.claude.com/docs/en/agent-sdk/python)與[工具 hook](https://code.claude.com/docs/en/agent-sdk/hooks)。本機 `claude --version` 為 2.1.352，`claude --help` 列出 `--resume`、`--fork-session`。此版本指獨立安裝的 CLI。
+- 以 SDK 0.2.182 的 `project_key_for_directory` 建立隔離的合成 JSONL，在暫存 HOME 和 CLAUDE_CONFIG_DIR 內用 `fork_session` 複製、`get_session_messages` 核對。訊息內容相同，訊息與 session ID 更新，原始檔不變。已納入 `tests/test_agent_terminal.py`。
+- 複製紀錄沒有驗證 TUI 能繼承受管 SDK 的 PreToolUse、輪數限制與復原機制。結論見[接手驗證](agent-terminal.md)。

@@ -90,6 +90,7 @@ export interface Run {
 }
 
 export interface TaskDetail extends Card {
+  agent_terminal: { mode: 'read_only'; reason: string }
   prompt: string
   model: string | null
   session_id: string | null

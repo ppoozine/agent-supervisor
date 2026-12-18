@@ -17,6 +17,7 @@ import { Dialog } from './Dialog'
 import { DiffTab } from './DiffTab'
 import { ArtifactsTab, collectArtifacts } from './ArtifactsTab'
 import { ChatTab } from './ChatTab'
+import { AgentTerminal } from './AgentTerminal'
 import { TerminalDock } from './TerminalDock'
 import { EventsTab, RunsTab } from './TaskTabs'
 import { StatusLabel } from './StatusLabel'
@@ -37,7 +38,9 @@ interface TaskPageProps {
   onTaskChanged: (task: TaskDetail) => void
 }
 
-const TABS = ['Chat', 'Diff', 'Artifacts', 'Shell', 'Events', 'Runs'] as const
+const AGENT_TABS = ['Chat', 'Agent Terminal'] as const
+const DETAILS = ['Diff', 'Artifacts', 'Events', 'Runs'] as const
+const TABS = [...AGENT_TABS, 'Diff', 'Artifacts', 'Shell', 'Events', 'Runs'] as const
 type Tab = (typeof TABS)[number]
 
 /** Task detail page: header, the Chat / Diff / Events / Runs tabs, follow-up messages, Stop and Archive. */
@@ -48,11 +51,10 @@ export function TaskPage(props: TaskPageProps) {
   const [detail, setDetail] = useState<TaskDetail | null>(null)
   const [events, setEvents] = useState<EventRow[]>([])
   const [tab, setTab] = useState<Tab>('Chat')
-  const [panel, setPanel] = useState<Tab>(() => {
+  const [agentTab, setAgentTab] = useState<(typeof AGENT_TABS)[number]>('Chat')
+  const [panel, setPanel] = useState<(typeof DETAILS)[number]>(() => {
     const saved = readPreference('task-panel')
-    return saved && TABS.includes(saved as Tab) && saved !== 'Chat' && saved !== 'Shell'
-      ? (saved as Tab)
-      : 'Diff'
+    return DETAILS.find((name) => name === saved) ?? 'Diff'
   })
   const [wide, setWide] = useState(
     () => window.matchMedia?.('(min-width: 1100px)').matches ?? false,
@@ -73,7 +75,9 @@ export function TaskPage(props: TaskPageProps) {
     if (name === 'Shell') {
       setHasOpenedShell(true)
       setDockOpen(true)
-    } else if (name !== 'Chat') {
+    } else if (name === 'Chat' || name === 'Agent Terminal') {
+      setAgentTab(name)
+    } else {
       setPanel(name)
       savePreference('task-panel', name)
     }
@@ -84,6 +88,8 @@ export function TaskPage(props: TaskPageProps) {
       setPanelWidth(Math.max(30, Math.min(65, ((rect.right - clientX) / rect.width) * 100)))
   }
   const selected = wide ? panel : tab
+  const chatVisible = wide ? agentTab === 'Chat' : tab === 'Chat'
+  const terminalVisible = wide ? agentTab === 'Agent Terminal' : tab === 'Agent Terminal'
   const [hasOpenedShell, setHasOpenedShell] = useState(false)
   const [dockOpen, setDockOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -356,13 +362,31 @@ export function TaskPage(props: TaskPageProps) {
             ))}
           </div>
         )}
-        <section className="chat-pane" data-visible={wide || tab === 'Chat'}>
+        <section className="chat-pane" data-visible={chatVisible || terminalVisible}>
           {wide && (
-            <div className="tabs">
-              <span className="tab is-active">Agent Chat</span>
+            <div className="tabs" role="tablist" aria-label="Agent">
+              {AGENT_TABS.map((name) => (
+                <button
+                  role="tab"
+                  key={name}
+                  aria-selected={agentTab === name}
+                  className={agentTab === name ? 'tab is-active' : 'tab'}
+                  onClick={() => selectTab(name)}
+                >
+                  {name === 'Chat' ? 'Agent Chat' : name}
+                </button>
+              ))}
             </div>
           )}
-          <div className="tab-body">
+          {terminalVisible && (
+            <AgentTerminal
+              agentName={agentName(current.agent_type)}
+              runs={detail.runs}
+              events={events}
+              reason={detail.agent_terminal?.reason}
+            />
+          )}
+          <div hidden={terminalVisible} className="tab-body">
             <ChatTab
               artifactIds={artifactIds}
               onOpenArtifact={(id) => {
@@ -373,51 +397,52 @@ export function TaskPage(props: TaskPageProps) {
               events={events}
               agentName={agentName(current.agent_type)}
               jump={jump}
-              visible={wide || tab === 'Chat'}
+              visible={chatVisible}
             />
           </div>
-          {closedReason !== null ? (
-            <p className="composer-closed">{closedReason}</p>
-          ) : (
-            <form
-              className="composer"
-              onSubmit={(event) => {
-                event.preventDefault()
-                void send()
-              }}
-            >
-              <div className="composer-box">
-                <textarea
-                  value={messageText}
-                  onChange={(event) => setMessageText(event.target.value)}
-                  onKeyDown={submitOnShortcut}
-                  placeholder="Send a follow-up to the same session…"
-                  rows={2}
-                  aria-label="Message"
-                  aria-keyshortcuts="Meta+Enter Control+Enter"
-                />
-                <div className="composer-foot">
-                  <span>
-                    {current.has_open_run
-                      ? 'The agent is working. Stop it to send a message now.'
-                      : 'Continues the same agent session.'}
-                  </span>
-                  <button
-                    type="submit"
-                    className="primary"
-                    disabled={
-                      messageText.trim() === '' || busyAction !== null || current.has_open_run
-                    }
-                  >
-                    {busyAction === 'send' ? 'Sending…' : 'Send'}
-                    <kbd className="key-hint" aria-hidden="true">
-                      {shortcutLabel}
-                    </kbd>
-                  </button>
+          {!terminalVisible &&
+            (closedReason !== null ? (
+              <p className="composer-closed">{closedReason}</p>
+            ) : (
+              <form
+                className="composer"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void send()
+                }}
+              >
+                <div className="composer-box">
+                  <textarea
+                    value={messageText}
+                    onChange={(event) => setMessageText(event.target.value)}
+                    onKeyDown={submitOnShortcut}
+                    placeholder="Send a follow-up to the same session…"
+                    rows={2}
+                    aria-label="Message"
+                    aria-keyshortcuts="Meta+Enter Control+Enter"
+                  />
+                  <div className="composer-foot">
+                    <span>
+                      {current.has_open_run
+                        ? 'The agent is working. Stop it to send a message now.'
+                        : 'Continues the same agent session.'}
+                    </span>
+                    <button
+                      type="submit"
+                      className="primary"
+                      disabled={
+                        messageText.trim() === '' || busyAction !== null || current.has_open_run
+                      }
+                    >
+                      {busyAction === 'send' ? 'Sending…' : 'Send'}
+                      <kbd className="key-hint" aria-hidden="true">
+                        {shortcutLabel}
+                      </kbd>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </form>
-          )}
+              </form>
+            ))}
         </section>
         <div
           className="panel-resizer"
@@ -444,12 +469,12 @@ export function TaskPage(props: TaskPageProps) {
         />
         <section
           className="detail-panel"
-          data-visible={wide || (tab !== 'Chat' && tab !== 'Shell')}
+          data-visible={wide || (!chatVisible && !terminalVisible && !shellVisible)}
           aria-label="Details"
         >
           {wide && (
             <div className="tabs panel-tabs" role="tablist">
-              {TABS.filter((name) => name !== 'Chat' && name !== 'Shell').map((name) => (
+              {DETAILS.map((name) => (
                 <button
                   key={name}
                   role="tab"
@@ -493,7 +518,7 @@ export function TaskPage(props: TaskPageProps) {
                 events={events}
                 card={current}
                 onSelectRun={(number) => {
-                  setTab('Chat')
+                  selectTab('Chat')
                   setJump({ number })
                 }}
               />
@@ -535,7 +560,7 @@ export function TaskPage(props: TaskPageProps) {
                     aria-expanded={true}
                     onClick={() => {
                       setDockOpen(false)
-                      if (tab === 'Shell') setTab('Chat')
+                      if (tab === 'Shell') setTab(agentTab)
                     }}
                   >
                     Collapse shell

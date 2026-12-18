@@ -902,3 +902,19 @@ async def test_config_is_not_readable_from_another_site(api: Api) -> None:
     response = await api.client.get("/api/config", headers={"Origin": "https://evil.example"})
 
     assert error_of(response) == (403, "forbidden")
+
+
+async def test_agent_terminal_is_read_only_even_for_a_resumable_session(api: Api) -> None:
+    created = await api.task([session_started(), result()])
+    task_id = created["id"]
+    done = await api.finished(task_id)
+    assert done["session_id"]
+    assert created["agent_terminal"] == done["agent_terminal"]
+    assert done["agent_terminal"]["mode"] == "read_only"
+    assert "tool checks" in done["agent_terminal"]["reason"]
+    previous_events = await db.list_events(api.conn, task_id)
+    for action in ("resume", "fork", "takeover"):
+        response = await api.client.post(f"/api/tasks/{task_id}/agent-terminal/{action}")
+        assert response.status_code == 404
+    assert await db.list_events(api.conn, task_id) == previous_events
+    assert len(await db.list_runs(api.conn, task_id)) == len(api.adapter.calls) == 1

@@ -20,6 +20,13 @@ unrelated local service. They do not authenticate the service against a maliciou
 The bundled daemon has your user privileges. Only use a trusted local build and trusted PATH
 directories. See [startup and shutdown behavior](usage.md#mac-desktop-preview).
 
+## Agent Terminal
+
+Agent Terminal displays command and denial events as plain text. It never attaches to the
+agent process or sends keystrokes. Managed session resumption does not authorize a native
+takeover. Starting a CLI yourself in Shell runs it under your own account, outside the
+managed adapter. Automatic dispatch can still run in that worktree.
+
 ## What an agent can reach
 
 An agent runs as a child process of the daemon, as your user, in the task's worktree. Unless the

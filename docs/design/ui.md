@@ -126,7 +126,7 @@ web-app · Codex │ asv/task-27-restyle-the-board ⧉ │ PR #43 │ ✓ CI pas
 
 ### 主區的排法
 
-**分割版**（決策第 182 筆）：左邊是 Chat，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開單一 Shell（任務 28）。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是主要文字色的 2px 底線。
+**分割版**（決策第 182 筆）：左邊可切換 Agent Chat 與 Agent Terminal，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開單一 Shell（任務 28）。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是主要文字色的 2px 底線。
 
 ### Chat：對話的時間軸
 
@@ -177,6 +177,10 @@ web-app · Codex │ asv/task-27-restyle-the-board ⧉ │ PR #43 │ ✓ CI pas
 - 檔案清單：白底卡片，每列是等寬字的路徑與 `+n −n`；點一列捲到該檔案。
 - 每個檔案一張卡片：標題列是路徑（可以收合），內容照 GitHub 的排法（決策第 198 筆）：舊行號、新行號、`+`／`-` 符號、程式碼四欄，行號從 hunk 標頭算出來；hunk 那一行藍底。等寬字 12px、行高 20px，太寬時左右捲動。
 - 顏色用 GitHub 的 Primer 色票（`@primer/primitives` 的 `diffBlob-*`），寫成 `--color-diff-*` token，深淺各一套：新增行 `#dafbe1`／`#2ea04326`、新增行號 `#aceebb`／`#3fb9504d`、刪除行 `#ffebe9`／`#f851491a`、刪除行號 `#ffcecb`／`#f851494d`、hunk 行 `#ddf4ff`／`#388bfd1a`、hunk 行號 `#b6e3ff`／`#0c2d6b`、hunk 與行號文字 `#59636e`／`#9198a1`（淺色／深色）。行內單字層級的反白不做。
+
+### Agent Terminal（任務 31）
+
+寬版與 Agent Chat 共用左側，窄版獨立分頁。預設 Chat。Agent Terminal 標明唯讀與不能接手的原因，不提供輸入或接手按鈕。依 run 篩選命令、輸出和權限拒絕，標出時間、事件 ID 與結果。捲動到前文會停止跟隨更新。切換時保留草稿、右側面板和下方 Shell。從 Runs 跳回對話會切回 Chat。
 
 ### 下方 Shell（任務 24、28、30）
 

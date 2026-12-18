@@ -1142,3 +1142,91 @@ test('archive checks all terminal IDs even if the dock was never opened', async 
   await screen.findByText('Terminals changed')
   expect(api.archiveTask).toHaveBeenCalledWith(7,['first','second'])
 })
+
+test('agent terminal follows recorded output without starting a shell or taking control', async () => {
+  const socket = vi.fn()
+  vi.stubGlobal('WebSocket', socket)
+  vi.mocked(api.getTask).mockResolvedValue(makeDetail({ runs: [run] }))
+  vi.mocked(api.listEventsAfter).mockResolvedValue([
+    makeEvent(20, 'command', { phase: 'started', tool_use_id: 'call', command: 'npm test' }),
+    makeEvent(21, 'agent_message', { kind: 'reasoning', text: 'private thought' }),
+  ])
+  let push: (event: ReturnType<typeof makeEvent>) => void = () => undefined
+  render(
+    <TaskPage
+      taskId={7}
+      card={idle}
+      project={project}
+      connectionCount={1}
+      subscribeToEvents={(listener) => {
+        push = listener
+        return () => undefined
+      }}
+      onTaskChanged={onTaskChanged}
+    />,
+  )
+  fireEvent.change(await screen.findByLabelText('Message'), {
+    target: { value: 'keep this draft' },
+  })
+  fireEvent.click(screen.getByRole('tab', { name: 'Agent Terminal' }))
+  const log = screen.getByRole('log', { name: 'Recorded agent commands' })
+  expect(log.textContent).toContain('npm test')
+  expect(log.textContent).not.toContain('private thought')
+  expect(screen.getByText('Read only')).toBeTruthy()
+  expect(screen.getByText(/Native tool checks/)).toBeTruthy()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  act(() =>
+    push(
+      makeEvent(22, 'command', {
+        phase: 'finished',
+        tool_use_id: 'call',
+        output: '<img src="/api/tasks">',
+        exit_code: 1,
+      }),
+    ),
+  )
+  expect(log.querySelectorAll('article')).toHaveLength(1)
+  expect(log.textContent).toContain('Exit 1')
+  expect(log.textContent).toContain('#20 → #22')
+  expect(log.textContent).toContain('<img')
+  expect(log.querySelector('img')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Chat' }))
+  expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('keep this draft')
+  expect(socket).not.toHaveBeenCalled()
+  expect(api.listTerminals).not.toHaveBeenCalled()
+  expect(api.sendMessage).not.toHaveBeenCalled()
+  expect(api.stopTask).not.toHaveBeenCalled()
+  expect(api.archiveTask).not.toHaveBeenCalled()
+})
+
+test('wide agent terminal keeps Diff and the shell mounted, and Runs returns to Chat', async () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  vi.mocked(api.getDiff).mockResolvedValue(diffOf(ONE_FILE))
+  vi.mocked(api.getTask).mockResolvedValue(makeDetail({ runs: [run] }))
+  vi.mocked(api.listEventsAfter).mockResolvedValue([])
+  render(
+    <TaskPage
+      taskId={7}
+      card={idle}
+      project={project}
+      connectionCount={1}
+      subscribeToEvents={() => () => undefined}
+      onTaskChanged={onTaskChanged}
+    />,
+  )
+  const file = await screen.findByRole('region', { name: 'calc.py' })
+  fireEvent.click(button('Open shell'))
+  const shell = screen.getByText('Shell for task 7')
+  fireEvent.click(screen.getByRole('tab', { name: 'Agent Terminal' }))
+  expect(screen.getByText(/No commands or permission denials/)).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'calc.py' })).toBe(file)
+  expect(screen.getByText('Shell for task 7')).toBe(shell)
+  fireEvent.click(screen.getByRole('tab', { name: /Runs/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Run 1/ }))
+  expect(screen.getByRole('tab', { name: 'Agent Chat' }).getAttribute('aria-selected')).toBe('true')
+  expect(document.activeElement?.getAttribute('data-run')).toBe('1')
+})
