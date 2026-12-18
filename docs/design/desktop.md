@@ -4,7 +4,7 @@
 
 ## 已實作的本機預覽
 
-任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。任務 30 已接上多 Terminal。Agent Terminal 和以下原型的檔案版本瀏覽仍在規劃中。
+任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。任務 30 已接上多 Terminal。任務 31 已加入唯讀 Agent Terminal。[接手驗證](agent-terminal.md)說明為何尚未開放原生互動。以下原型的檔案版本瀏覽仍在規劃中。
 
 ### 任務 28 的成果來源與隔離
 
@@ -50,7 +50,7 @@ Markdown 沿用 Chat 的 React 元件與連結規則。HTML、JSON、CSV 和文�
 | 位置 | 輸入送到哪裡 | 適合做什麼 |
 | --- | --- | --- |
 | 上方 Agent Chat | supervisor 管理的 agent session | 追加指示、回顧 CI 與 reviewer 的要求、追蹤自動修復 |
-| 上方 Agent Terminal | 支援的 agent 原生 TUI | 直接用原生快捷鍵、選單和互動提示。原型只模擬控制權，不接受 CLI 指令 |
+| 上方 Agent Terminal | 目前唯讀 | 查看受管命令、輸出與拒絕原因。下圖的原生互動和控制權切換只在原型中模擬 |
 | 下方 Shell | 在任務 worktree 開啟的獨立 shell | 執行測試、啟動伺服器與查看 Git 狀態。切換上方介面不會動到這些程序 |
 
 ![Agent Terminal 接手示意，底部兩個 Shell 繼續顯示](mockups/desktop-agent-terminal.png)

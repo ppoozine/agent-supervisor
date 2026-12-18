@@ -319,3 +319,9 @@ Codex 用三個獨立的機制控制 agent 能做什麼：
 - 官方文件（`https://learn.chatgpt.com/docs/` 之下）：`non-interactive-mode`、`developer-commands`、`config-file/config-reference`、`agent-approvals-security`、`agent-configuration/rules`、`codex-sdk`、`app-server`、`auth`
 - `openai/codex` repo（`main` 分支）：`sdk/typescript/README.md`、`sdk/typescript/src/events.ts`、`sdk/python/docs/api-reference.md`、`codex-rs/exec/src/lib.rs`
 - PyPI：`https://pypi.org/project/openai-codex/`
+
+## 任務 31 · 原生接手（2026-12-18）
+
+- 核對[官方 CLI 參考](https://developers.openai.com/codex/cli/reference/)和[非互動模式](https://developers.openai.com/codex/noninteractive/)。本機 `codex --version` 為 0.179.0。分別在 `resume`、`fork`、`exec resume` 和 `exec fork` 後加 `--help`，四者都接受指定 session ID。原生 `resume` 的 sandbox 和 approval 選項不能代替 supervisor 的控制權檢查。
+- 在空白暫存工作目錄和獨立 CODEX_HOME 內執行 `codex app-server generate-json-schema --out <暫存目錄>`。v2 的 ThreadResumeParams 和 ThreadForkParams 都要求 threadId，也有 cwd、sandbox、approvalPolicy。只驗證介面，沒有啟動對話、讀取既有 thread 或更換現行 exec adapter。
+- 尚未證實從受管 exec 到原生互動再交還時能保留政策、完整事件與單一控制權。結論見[接手驗證](agent-terminal.md)。

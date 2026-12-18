@@ -178,6 +178,18 @@ with the task, agent, run and event. **Source** shows the excerpt as text. The v
 `md` and `markdown` for preview. It shows `html`, `json`, `csv`, `text` and `txt` as text only.
 These excerpts come from the conversation. The viewer never opens worktree paths or runs HTML.
 
+### Agent Terminal
+
+Select **Agent Terminal** beside Chat to inspect commands recorded during managed runs.
+Filter by run to see command output, exit codes when reported, and permission denials.
+Use the event IDs to find the original records in Events. **Start recorded** means that the
+log has no matching result yet. Output can be truncated by the adapter.
+
+This view is read-only. Claude Code and Codex cannot currently hand control to a native
+interactive session under supervisor safeguards. Switching views leaves the agent running,
+preserves your Chat draft and keeps the lower terminals connected. Use **Chat** to send
+instructions and **Shell** to run your own commands.
+
 ### Multiple terminals
 
 Select **Open shell** (or the **Shell** tab on a narrow screen). The board lists the task's

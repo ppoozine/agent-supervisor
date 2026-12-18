@@ -5,9 +5,30 @@ from pathlib import Path
 from typing import Any
 
 from agent_supervisor import db, status
+from agent_supervisor.adapters.base import AdapterCapabilities
 from agent_supervisor.config import Config
 from agent_supervisor.readiness import Readiness
 from agent_supervisor.tool_status import ToolStatus
+
+
+def agent_terminal_view(capabilities: AdapterCapabilities | None) -> dict[str, str]:
+    """Explain why recorded commands are viewable but native control is unavailable."""
+    # Managed run capabilities never grant interactive ownership of a session.
+    if capabilities is None:
+        reason = "The adapter for this task is not loaded. Only recorded activity is available."
+    elif not capabilities.can_resume_session:
+        reason = "This adapter cannot resume a managed session in a native terminal."
+    elif capabilities.can_gate_tool_calls:
+        reason = (
+            "A native session would bypass the adapter's tool checks. "
+            "Use Chat to keep those checks in effect."
+        )
+    else:
+        reason = (
+            "The adapter cannot supervise tool approvals or hand control back safely "
+            "from a native session."
+        )
+    return {"mode": "read_only", "reason": reason}
 
 
 def project_view(project: db.Project) -> dict[str, Any]:

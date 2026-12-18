@@ -133,8 +133,10 @@ def create_app(
             task = await db.get_task(conn, task_id)
             runs = await db.list_runs(conn, task_id)
             tokens_in, tokens_out = await db.get_task_token_totals(conn, task_id)
+        adapter = supervisor.adapters.get(task.agent_type)
         return {
             **card,
+            "agent_terminal": views.agent_terminal_view(adapter.capabilities if adapter else None),
             "prompt": task.prompt,
             "model": task.model,
             "session_id": task.session_id,

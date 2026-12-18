@@ -599,6 +599,7 @@ React + Vite + TypeScript，放在 `web/`。
 - **Log 分頁與 Events 分頁用同一份事件**：Log 把 agent 的訊息、指令與輸出、工具呼叫排成容易讀的樣子，Events 原樣列出並可依類型篩選。
 - **封存前的確認**：按 Archive 先查 Terminal。PR 還開著或有 Terminal 時需確認。看板送出所有 ID（含已退出），Runner 鎖內發現清單異動時回 409。未附內容的 API 呼叫與 CLI 沿用原行為。
 - **錯誤**：API 回的 `message` 直接顯示在操作的旁邊。
+- **Agent Terminal**：任務詳情的 `agent_terminal` 回傳 `mode=read_only` 和原因。前端只顯示 `command` 與 `permission_denied` 事件，以 run ID 和工具 ID 配對。沒有接手或原生輸入端點。見[接手驗證](agent-terminal.md)。
 - **工作空間**：Needs you 依 API 的同名欄位跨專案列出任務，連到對應 ID。視窗記憶體按任務保留草稿。Artifacts 的事件來源見[桌面工作空間](desktop.md)。
 - **Shell**：在任務的 worktree 開一個 terminal（xterm.js），第一次開啟下方 Shell 或窄版分頁時才連線，之後切到別的分頁也不斷線。任務頁依 ID 連線，可開八個分頁並顯示其中兩個。離開頁面後繼續跑，重新連線先收到最近的輸出；Restart、封存、daemon 停止、shell 自己結束時關掉。輸入不記進事件，shell 不經過 adapter、不寫進 agent 的 session（決策第 173、196 筆）。
 

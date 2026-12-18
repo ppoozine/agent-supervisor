@@ -34,6 +34,7 @@ export function makeCard(fields: Partial<Card> = {}): Card {
 export function makeDetail(fields: Partial<TaskDetail> = {}): TaskDetail {
   return {
     ...makeCard(),
+    agent_terminal: { mode: 'read_only', reason: 'Native tool checks are unavailable.' },
     prompt: 'add power(base, exponent)',
     model: null,
     session_id: 's1',
