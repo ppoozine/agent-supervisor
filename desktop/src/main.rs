@@ -1,0 +1,242 @@
+//! A native macOS host for the local board. No commands are exposed to the webview.
+
+use objc2::MainThreadMarker;
+use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn};
+use objc2_foundation::NSString;
+use std::{
+    io::{BufRead, BufReader},
+    path::PathBuf,
+    process::{ChildStdin, Command, Stdio},
+    sync::{
+        atomic::{AtomicU16, Ordering},
+        Arc, Mutex,
+    },
+    thread,
+};
+use tauri::{
+    webview::NewWindowResponse, AppHandle, Manager, RunEvent, Url, WebviewUrl,
+    WebviewWindowBuilder, WindowEvent,
+};
+
+#[derive(Default)]
+struct Service {
+    pipe: Option<ChildStdin>,
+    quitting: bool,
+    prompting: bool,
+}
+
+fn alert(title: &str, detail: &str, action: &str, cancel: &str) -> bool {
+    let alert = NSAlert::new(MainThreadMarker::new().expect("dialog on main thread"));
+    alert.setMessageText(&NSString::from_str(title));
+    alert.setInformativeText(&NSString::from_str(detail));
+    alert.addButtonWithTitle(&NSString::from_str(action));
+    alert.addButtonWithTitle(&NSString::from_str(cancel));
+    alert.runModal() == NSAlertFirstButtonReturn
+}
+
+fn quit(app: &AppHandle) {
+    let service = app.state::<Mutex<Service>>();
+    {
+        let mut state = service.lock().unwrap();
+        if state.quitting || state.prompting {
+            return;
+        }
+        if state.pipe.is_none() {
+            drop(state);
+            app.exit(0);
+            return;
+        }
+        state.prompting = true;
+    }
+    let keep_running = alert(
+        "Quit Agent Supervisor?",
+        "This will stop the local service, interrupt active runs and close task shells. \
+         Uncommitted files will remain in the worktrees.",
+        "Keep Running",
+        "Quit",
+    );
+    let mut state = service.lock().unwrap();
+    state.prompting = false;
+    if !keep_running {
+        state.quitting = true;
+        // EOF asks Python to finish runs and close shells before the app exits.
+        state.pipe.take();
+        drop(state);
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.set_title("Agent Supervisor — Shutting down…");
+            let _ = window.set_enabled(false);
+        }
+    }
+}
+
+fn python() -> std::io::Result<PathBuf> {
+    Ok(std::env::current_exe()?
+        .parent()
+        .unwrap()
+        .join("../Resources/runtime/bin/python3"))
+}
+
+fn parse(line: &str) -> Result<(bool, u16), String> {
+    match line.trim().split_once(' ') {
+        Some(("error", message)) => Err(message.to_owned()),
+        Some((mode @ ("attached" | "owned"), value)) => value
+            .parse::<u16>()
+            .ok()
+            .filter(|port| *port != 0)
+            .map(|port| (mode == "owned", port))
+            .ok_or_else(|| "Invalid board port.".into()),
+        _ => Err(
+            "The bundled service failed to start. Check the installation and configuration.".into(),
+        ),
+    }
+}
+
+fn run_service(app: &AppHandle, allowed: &AtomicU16) -> Result<(), String> {
+    let mut child = Command::new(python().map_err(|e| e.to_string())?)
+        .args(["-I", "-B", "-m", "agent_supervisor.desktop"])
+        .current_dir(std::env::home_dir().ok_or("Cannot locate your home directory.")?)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Cannot start bundled Python: {e}"))?;
+    let service = app.state::<Mutex<Service>>();
+    service.lock().unwrap().pipe = child.stdin.take();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let mut line = String::new();
+    let result: Result<bool, String> = (|| {
+        output.read_line(&mut line).map_err(|e| e.to_string())?;
+        let (owned, port) = parse(&line)?;
+        if !owned {
+            service.lock().unwrap().pipe.take();
+        }
+        if service.lock().unwrap().quitting {
+            return Ok(false);
+        }
+        allowed.store(port, Ordering::Release);
+        let window = app.get_webview_window("main").ok_or("Window closed.")?;
+        let title = if owned {
+            "Agent Supervisor"
+        } else {
+            "Agent Supervisor — Existing service"
+        };
+        window.set_title(title).map_err(|e| e.to_string())?;
+        window
+            .navigate(format!("http://127.0.0.1:{port}/").parse().unwrap())
+            .map_err(|e| e.to_string())?;
+        Ok(owned)
+    })();
+    if result.is_err() {
+        service.lock().unwrap().pipe.take();
+    }
+    let _ = std::io::copy(&mut output, &mut std::io::sink());
+    let status = child.wait().map_err(|e| e.to_string())?;
+    service.lock().unwrap().pipe.take();
+    if result? || !status.success() {
+        return Err("The local service stopped unexpectedly.".into());
+    }
+    Ok(())
+}
+
+fn start(app: AppHandle, port: Arc<AtomicU16>) {
+    thread::spawn(move || {
+        let result = run_service(&app, &port);
+        let next = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if next.state::<Mutex<Service>>().lock().unwrap().quitting {
+                next.exit(0);
+            } else if let Err(reason) = result {
+                port.store(0, Ordering::Release);
+                if alert("Unable to open your workspace", &reason, "Retry", "Quit") {
+                    start(next, port);
+                } else {
+                    next.exit(1);
+                }
+            }
+        });
+    });
+}
+
+fn permitted(url: &Url, port: u16) -> bool {
+    if port == 0 {
+        return url.scheme() == "tauri" && url.host_str() == Some("localhost");
+    }
+    url.scheme() == "http"
+        && url.host_str() == Some("127.0.0.1")
+        && url.port_or_known_default() == Some(port)
+        && url.path() == "/"
+}
+
+fn main() {
+    tauri::Builder::default()
+        .manage(Mutex::new(Service::default()))
+        .setup(|app| {
+            let port = Arc::new(AtomicU16::new(0));
+            let allowed = port.clone();
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .title("Agent Supervisor")
+                .inner_size(1280., 820.)
+                .min_inner_size(690., 480.)
+                .on_navigation(move |url| permitted(url, allowed.load(Ordering::Acquire)))
+                .on_new_window(|url, _| {
+                    if matches!(url.scheme(), "https" | "http") {
+                        let _ = Command::new("/usr/bin/open").arg(url.as_str()).status();
+                    }
+                    NewWindowResponse::Deny
+                })
+                .build()?;
+            start(app.handle().clone(), port);
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("desktop initialization failed")
+        .run(|app, event| match event {
+            RunEvent::WindowEvent {
+                event: WindowEvent::CloseRequested { api, .. },
+                ..
+            } => {
+                api.prevent_close();
+                quit(app);
+            }
+            RunEvent::ExitRequested {
+                api, code: None, ..
+            } => {
+                api.prevent_exit();
+                quit(app);
+            }
+            _ => {}
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn restricts_navigation_to_the_selected_board() {
+        for (address, port, allowed) in [
+            ("tauri://localhost/", 0, true),
+            ("tauri://localhost/", 8765, false),
+            ("http://127.0.0.1:8765/#/settings", 8765, true),
+            ("http://127.0.0.1:8766/", 8765, false),
+            ("http://127.0.0.1:8765/api/tasks", 8765, false),
+            ("https://example.com/", 8765, false),
+        ] {
+            assert_eq!(permitted(&address.parse().unwrap(), port), allowed);
+        }
+    }
+
+    #[test]
+    fn accepts_only_explicit_ownership_and_valid_ports() {
+        assert_eq!(parse("owned 8765\n"), Ok((true, 8765)));
+        assert_eq!(parse("attached 8888"), Ok((false, 8888)));
+        for invalid in [
+            "",
+            "owned 0",
+            "attached 65536",
+            "owned https://example.com",
+            "unknown 1234",
+        ] {
+            assert!(parse(invalid).is_err());
+        }
+    }
+}

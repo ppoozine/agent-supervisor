@@ -1,0 +1,11 @@
+{
+  "productName": "Agent Supervisor",
+  "identifier": "io.github.ppoozine.agent-supervisor",
+  "version": "0.4.0",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "windows": [],
+    "security": { "capabilities": [], "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" }
+  },
+  "bundle": { "active": false }
+}

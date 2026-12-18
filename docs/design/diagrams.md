@@ -1,8 +1,8 @@
 # 現行架構圖與流程圖
 
-> 本頁描述本機 Web 版。桌面應用程式與多 Terminal 的目標行為見[桌面工作空間](desktop.md)。
+> 本頁描述本機 Web 版與 Mac 預覽。多 Terminal 的目標行為見[桌面工作空間](desktop.md)。
 
-最後更新：2026-11-22
+最後更新：2026-12-18
 
 這份文件把 `spec.md` 的內容畫成圖，方便一眼看懂。**圖與規格不一致時以規格為準**，並回頭修正這裡的圖。
 
@@ -33,10 +33,11 @@
 ```mermaid
 flowchart LR
     user["使用者"]
-    browser["React 看板<br/>瀏覽器"]
+    browser["React 看板<br/>瀏覽器或 Tauri 視窗"]
+    desktop["Mac App<br/>Tauri 2"]
 
     subgraph daemon["Python daemon（本機單一 process）"]
-        api["FastAPI<br/>REST + SSE"]
+        api["FastAPI<br/>REST + SSE + Shell WebSocket"]
         runner["Runner<br/>執行 run 與收尾"]
         dispatcher["Dispatcher<br/>CI 失敗時建立修復 run"]
         poller["Poller<br/>每 30 秒查詢"]
@@ -53,7 +54,10 @@ flowchart LR
     github["GitHub<br/>PR / CI / review"]
 
     user --> browser
-    browser <-->|"REST + SSE"| api
+    user --> desktop
+    desktop -->|顯示| browser
+    desktop -.->|僅管理自己啟動的服務| daemon
+    browser <-->|"REST + SSE + WebSocket"| api
     api --> runner
     api --> status
     dispatcher --> runner

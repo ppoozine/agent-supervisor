@@ -57,13 +57,16 @@ async def serve(
     github: GitHub,
     *,
     config_path: Path = DEFAULT_CONFIG_PATH,
+    quit_requested: asyncio.Event | None = None,
 ) -> int:
     """Start the daemon and run until an exit signal arrives; return the exit code.
 
     `config_path` is where `config` was read from; the settings page shows it.
+    The desktop host can request the same graceful shutdown by closing its pipe.
     """
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    quit_requested = asyncio.Event()
+    if quit_requested is None:
+        quit_requested = asyncio.Event()
     stop_requested = asyncio.Event()
     loop = asyncio.get_running_loop()
     # Install signal handlers before taking the lock: `agsv stop` may send SIGUSR1 as soon as it
@@ -121,9 +124,10 @@ async def _serve_with_lock(
         supervisor = build_supervisor(conn, config, adapters, github, processes=processes)
         await _log_readiness(supervisor)
         try:
-            await _run_until_quit(
-                supervisor, quit_requested, stop_requested, config_path=config_path
-            )
+            if not quit_requested.is_set():
+                await _run_until_quit(
+                    supervisor, quit_requested, stop_requested, config_path=config_path
+                )
         finally:
             await supervisor.runner.shutdown()
     finally:

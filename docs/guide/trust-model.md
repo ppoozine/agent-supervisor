@@ -11,6 +11,15 @@ plainly what protects you and what does not. The short version:
 
 Real isolation (containers, per-project policies, interactive approval) is planned but not built.
 
+## Desktop preview
+
+The Mac app displays the local board in a Tauri window. It grants the board no native commands.
+The existing HTTP and Shell origin checks still apply. HTTP and HTTPS links requesting a new window
+open in your default browser. The startup lock, listener and page checks help avoid opening an
+unrelated local service. They do not authenticate the service against a malicious local process.
+The bundled daemon has your user privileges. Only use a trusted local build and trusted PATH
+directories. See [startup and shutdown behavior](usage.md#mac-desktop-preview).
+
 ## What an agent can reach
 
 An agent runs as a child process of the daemon, as your user, in the task's worktree. Unless the

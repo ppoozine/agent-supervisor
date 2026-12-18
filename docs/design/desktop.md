@@ -2,6 +2,10 @@
 
 這是[產品願景](vision.md)的目標流程，供後續設計與驗收使用。階段 6 先支援人工開任務、桌面操作和多 Terminal，階段 7 才加入規劃與排隊。現有 Web 版見[介面規格](ui.md)。
 
+## 已實作的本機預覽
+
+任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。以下的多窗格、Agent Terminal 與 Artifacts 仍是目標體驗。
+
 ## 從啟動到第一個任務
 
 1. 開啟應用程式，檢查本機服務、Git、GitHub CLI 與已安裝的 agent。缺工具、未登入和服務啟動失敗要分開說明，提供修復步驟與重試入口。只缺一種 agent 時仍可選可用的另一種。
@@ -85,9 +89,9 @@
 
 ## 桌面整合的限制與待決事項
 
-沿用現有 React 介面與本機 Python daemon 作為設計起點。[目前的架構圖](diagrams.md) 描述 Web 版，桌面殼和通訊方式尚未定案。
+Tauri 視窗與瀏覽器共用[現行架構](diagrams.md)中的 React 介面和 loopback HTTP、SSE、WebSocket。
 
-- **服務生命週期**。同一時間只允許一個 daemon。要驗證已有 `agsv serve`、版本不符、異常退出與重開的行為。釐清服務由誰啟動、誰有權關閉，再決定關窗後是否留在背景。
+- **服務生命週期**。同一時間只允許一個 daemon。關窗時只結束 App 自己啟動的服務，連上既有服務時保留原程序。
 - **連線與信任**。桌面整合必須保留本機請求與 Shell 來源驗證。一般網頁不能藉桌面殼取得 shell。Terminal 輸入不寫入 agent 事件。用量只做統計。
 - **恢復範圍**。分開討論視窗布局、仍存活的 shell、已中斷的 run。既有復原規則仍適用，不能靠恢復布局自動重跑指令或重新派工。
-- **待比較**。Tauri 與 Electron、安裝簽章、首批支援平台、每任務的 Terminal 數量與輸出上限、是否提供獨立於任務的專案 Terminal。選型依據見[路線圖](roadmap.md)。
+- **待比較**。安裝簽章、每任務的 Terminal 數量與輸出上限、是否提供獨立於任務的專案 Terminal。選型依據見[路線圖](roadmap.md)。

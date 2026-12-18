@@ -1,8 +1,8 @@
 # 現行規格
 
-> 本頁描述本機 Web 版。桌面應用程式與多 Terminal 的目標行為見[桌面工作空間](desktop.md)。
+> 本頁描述 Web 版與 Mac 本機預覽。多 Terminal 等目標行為見[桌面工作空間](desktop.md)。
 
-最後更新：2026-11-22
+最後更新：2026-12-18
 
 目前分支的行為以這份為準：資料表、run 的生命週期、看板、自動處理與上限、留言、衝突、復原、API、adapter 介面。各條規則的理由在 `../history/decision-log.md`，依主題的摘要在 `decisions.md`；之後的功能見 `roadmap.md`。
 
@@ -14,6 +14,15 @@
 - 互動式的人工核准關卡、container sandbox
 - 直接打 endpoint 的 agent
 - 桌面安裝檔、同一任務的多個 Terminal、多人與登入
+
+## 桌面啟動與退出
+
+[桌面殼](../../desktop/src/main.rs) 啟動隨附的 `python3 -I -B -m agent_supervisor.desktop`，由 [Python 入口](../../src/agent_supervisor/desktop.py) 讀取預設設定。stdin 的寫入端由 App 持有，stdout 只傳一行啟動結果，日誌送 stderr。
+
+1. 驗證連接埠。若已有人監聽，檢查資料目錄的鎖仍被持有，以 macOS 的 lsof 核對 PID 和 loopback 監聽埠，並比對首頁與隨附的 index.html。這是相容性檢查，無法抵禦惡意本機程序。
+2. 若未監聽，沿用 daemon 的鎖與復原流程。服務就緒後回報 `owned <port>` 或 `attached <port>`。後者不保留 Python 子程序。錯誤回報 `error <message>`，視窗提供 Retry 與 Quit。
+3. 視窗只接受已核對的本機看板根路徑和 hash 路由。新視窗請求只將 HTTP(S) 連結交給系統瀏覽器。網頁沒有原生指令權限。
+4. 自有服務關閉前顯示確認。App 關閉管線時，Python 走與 SIGTERM 相同的收尾流程。連上既有服務時，退出不會向它送訊號。
 
 ## 架構
 
