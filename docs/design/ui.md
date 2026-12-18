@@ -109,7 +109,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 ### 主區的排法
 
-**分割版**（決策第 182 筆）：左邊可切換 Agent Chat 與 Agent Terminal，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開單一 Shell（任務 28）。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是主要文字色的 2px 底線。
+**分割版**（決策第 182 筆）：左邊可切換 Agent Chat 與 Agent Terminal，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開單一 Shell（任務 28）。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是強調色的 2px 底線。
 
 ### Chat：對話的時間軸
 
@@ -131,8 +131,8 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 | 來源 | 資料 | 位置與外觀 |
 | --- | --- | --- |
-| **你** | `trigger` 是 `initial`、`user_message` 的 run 的 `input_text` | **靠右**。淡強調色底（`--color-you-bubble`）的泡泡，右下角小圓角；頭像在泡泡右邊（強調色方塊、白字「YO」）；泡泡內第一行是靠右的「You」 |
-| **Agent** | `agent_message`（`kind` 是 `message`） | **靠左**。白底、細邊框的泡泡，左下角小圓角；頭像在左邊（agent 色方塊、白字縮寫 `CC`、`CX`）；泡泡內第一行是 agent 名稱（agent 色）。內容照 markdown 顯示（見下） |
+| **你** | `trigger` 是 `initial`、`user_message` 的 run 的 `input_text` | **靠右**。淡強調色底（`--color-you-bubble`）的泡泡，右上角小圓角；上方標示時間和「You」 |
+| **Agent** | `agent_message`（`kind` 是 `message`） | **靠左**。頭像和名稱對齊第一行，回覆直接排在下方。已辨識的成果用格式與事件編號卡片連到 Artifacts。內容照 markdown 顯示（見下） |
 | Agent 的動作 | `command`、`tool_call`、`agent_message`（`kind` 是 `reasoning`、`plan`） | 在 Agent 泡泡裡、訊息文字之前，每個動作一列淺灰底的精簡列：`▸ $ npm test   74 passed`、`▸ Edited 14 files`、`▸ Thinking`；點開才看輸出或內容。失敗的指令標紅，被擋下的動作（`permission_denied`）標紅並寫原因 |
 | **Reviewer** | `review_comment` 事件 | **靠左**。淡紫底的泡泡、紫色頭像（作者縮寫）；第一行是作者、「reviewer」、檔案與行號（有的話），連到 GitHub |
 | **自動** | `trigger` 是 `ci_failure`、`merge_conflict`、`review_feedback` 的 run 的 `input_text` | **置中**的一行小字，自動色：「Automatic · sent 1 new pull request comment to the agent」「Automatic · CI failed on 3f2a9c1e: sent the failing logs」；點開看實際送出的內容（CI log 很長，預設收合） |
@@ -140,7 +140,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 - Reviewer 雖然是人，但不是「你」，所以靠左；左右分的是「你」與「其他」。
 - **沒送給 agent 的留言**（`ignored` 有值）：Reviewer 泡泡變淡，加一行說明：`bot` → 「Not sent: posted by a bot」、`untrusted_author` → 「Not sent: the author is not a collaborator」、`empty` → 「Not sent: no text」、`not_a_change_request` → 「Not sent: approval」。
-- 泡泡最大寬度：你的 72%、其他 78%，長文字換行。
+- 泡泡最大寬度：你的 87%、Reviewer 78%，agent 使用剩餘寬度，長文字換行。
 - **預設收合**：自動訊息的內容、指令的輸出、工具呼叫的內容、agent 的推理。
 - **連續的動作收成一行**（決策第 198 筆）：三個以上連在一起的動作合成一行「▸ 23 actions · 18 commands, 5 tool calls」，有失敗的再加紅字「· 2 failed」；點開才列出每一個動作。一兩個動作照原樣顯示。
 - **agent 的訊息照 markdown 顯示**：段落、標題、項目與編號清單、表格、程式碼區塊、粗體、行內程式碼、http(s) 連結。用 `web/src/markdown.tsx` 自己轉成 React 元素，不設定 HTML，agent 文字裡的 HTML 照字面顯示；不支援的語法保持原文。
@@ -149,7 +149,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 ### 輸入框
 
-- 白底、細邊框、8px 圓角的框，裡面是輸入區（placeholder「Send a follow-up to the same session…」），下面一列左邊是說明、右邊是「Send ⌘↵」（Windows / Linux 顯示 Ctrl+↵）。
+- 12px 圓角框，輸入區提示「Ask for a change…」，下面一列左邊是說明、右邊是送出箭頭與快捷鍵 ⌘↵（Windows / Linux 顯示 Ctrl+↵）。
 - `Cmd/Ctrl+Enter` 送出，Enter 換行，輸入法選字中不送出（第 178 筆）。
 - run 執行中維持拒絕（第 183 筆）：可以打草稿，說明「The agent is working. Stop it to send a message now.」，Send 停用。
 - 任務已封存或 PR 已合併時，輸入框換成一行說明；PR 已關閉時仍可送（第 183 筆）。
@@ -157,7 +157,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 ### 右側面板：Diff
 
 - 第一行：「17 files · +1680 −1230」。
-- 檔案清單：白底卡片，每列是等寬字的路徑與 `+n −n`；點一列捲到該檔案。
+- 多個檔案才顯示檔案清單：白底卡片，每列是等寬字的路徑與 `+n −n`；點一列捲到該檔案。
 - 每個檔案一張卡片：標題列是路徑（可以收合），內容照 GitHub 的排法（決策第 198 筆）：舊行號、新行號、`+`／`-` 符號、程式碼四欄，行號從 hunk 標頭算出來；hunk 那一行藍底。等寬字 12px、行高 20px，太寬時左右捲動。
 - 顏色用 GitHub 的 Primer 色票（`@primer/primitives` 的 `diffBlob-*`），寫成 `--color-diff-*` token，深淺各一套：新增行 `#dafbe1`／`#2ea04326`、新增行號 `#aceebb`／`#3fb9504d`、刪除行 `#ffebe9`／`#f851491a`、刪除行號 `#ffcecb`／`#f851494d`、hunk 行 `#ddf4ff`／`#388bfd1a`、hunk 行號 `#b6e3ff`／`#0c2d6b`、hunk 與行號文字 `#59636e`／`#9198a1`（淺色／深色）。行內單字層級的反白不做。
 

@@ -566,16 +566,16 @@
     @apply flex shrink-0 gap-4 overflow-x-auto border-b border-border bg-surface px-4;
   }
   .tab {
-    @apply -mb-px shrink-0 border-b-2 border-transparent bg-transparent py-2.5 text-[13px] text-text-muted hover:text-text;
+    @apply inline-flex h-[42px] shrink-0 items-center gap-1.5 border-b-2 border-transparent bg-transparent text-xs font-medium text-text-muted hover:text-accent;
   }
   .tab.is-active {
-    @apply border-text font-medium text-text;
+    @apply border-accent font-medium text-text;
   }
   .chat-pane {
-    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+    @apply flex min-h-0 min-w-0 flex-1 flex-col bg-surface;
   }
   .detail-panel {
-    @apply flex min-h-0 min-w-0 flex-1 flex-col bg-surface;
+    @apply flex min-h-0 min-w-0 flex-1 flex-col bg-bg;
   }
   .tab-body {
     @apply min-h-0 flex-1 overflow-auto;
@@ -592,7 +592,7 @@
     @apply shrink-0;
   }
   .chat-run {
-    @apply mt-3 flex scroll-mt-4 items-center gap-2 text-xs whitespace-nowrap text-text-muted;
+    @apply flex flex-wrap scroll-mt-4 items-center gap-2 text-[11px] text-text-muted;
   }
   .chat-run::after {
     @apply flex-1 border-t border-border;
@@ -615,10 +615,25 @@
     @apply flex max-w-[78%] min-w-0 flex-col gap-1.5 rounded-[10px] border px-3 py-2;
   }
   .bubble-you {
-    @apply max-w-[72%] rounded-br-[2px] border-transparent bg-you-bubble;
+    @apply max-w-[87%] border-0 p-0;
+  }
+  .bubble-you .chat-body {
+    @apply rounded-lg rounded-tr-[3px] bg-you-bubble px-3.5 py-2.5;
+  }
+  .msg.source-agent {
+    @apply items-start;
+  }
+  .source-agent .avatar {
+    @apply size-6 text-accent-contrast;
+  }
+  .artifact-card {
+    @apply mt-2 flex w-full items-center gap-3 rounded-md border border-border bg-bg px-3 py-2 text-left text-xs text-text hover:border-accent;
+  }
+  .artifact-card svg {
+    @apply text-accent;
   }
   .bubble-agent {
-    @apply rounded-bl-[2px] border-border bg-surface;
+    @apply max-w-none flex-1 gap-2 border-0 p-0 pt-0.5;
   }
   .bubble-reviewer {
     @apply rounded-bl-[2px];
@@ -779,7 +794,7 @@
     @apply shrink-0 px-6 pt-2 pb-4;
   }
   .composer-box {
-    @apply flex flex-col gap-2 rounded-md border border-border bg-surface p-2.5 focus-within:border-accent;
+    @apply flex flex-col gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2.5 focus-within:border-accent;
   }
   .composer textarea {
     @apply min-h-11 w-full resize-none bg-transparent text-[13px] outline-none;
@@ -788,7 +803,7 @@
     @apply flex items-center gap-2.5 text-xs text-text-muted;
   }
   .composer-foot .primary {
-    @apply ml-auto;
+    @apply size-7 shrink-0 rounded-md p-0;
   }
   .composer-closed {
     @apply mx-6 mb-4 shrink-0 rounded-md border border-border bg-surface-raised px-3 py-2.5 text-xs text-text-muted;
@@ -818,6 +833,12 @@
   }
   .diff-file summary {
     @apply flex list-none items-center gap-2 border-b border-border bg-surface-raised px-3 py-2 text-xs;
+  }
+  .diff-fold {
+    @apply text-base leading-none text-text-muted;
+  }
+  .diff-file details[open] .diff-fold {
+    transform: rotate(90deg);
   }
   .diff-path {
     @apply min-w-0 flex-1 font-mono wrap-anywhere;

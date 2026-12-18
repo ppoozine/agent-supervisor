@@ -646,6 +646,7 @@ test('the diff tab shows each changed file with its added and removed lines', as
 
   const file = await screen.findByRole('region', { name: 'calc.py' })
 
+  expect(screen.queryByRole('navigation', { name: 'Changed files' })).toBeNull()
   expect(within(file).getByText('+1')).toBeTruthy()
   expect(within(file).getByText('−1')).toBeTruthy()
   // GitHub's layout: the code without its sign, in a row marked added or removed, with line numbers.
@@ -1080,8 +1081,10 @@ test('agent snippets link to the correct event and HTML stays inert', async () =
       onTaskChanged={vi.fn()}
     />,
   )
-  const buttons = await screen.findAllByRole('button', { name: 'View artifact' })
+  const buttons = await screen.findAllByRole('button', { name: /excerpt from event #3/ })
   expect(buttons).toHaveLength(2)
+  expect(buttons[1].textContent).toContain('HTML excerpt')
+  expect(screen.queryByText(html)).toBeNull()
   fireEvent.click(buttons[1])
   const panel = screen.getByRole('region', { name: 'Details' })
   expect(panel.textContent).toContain('Run 1 · Event #3')
