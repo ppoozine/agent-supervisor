@@ -160,14 +160,15 @@ export function ShellTab({
     }
   }, [loadTerminal])
 
-  // Follow the system's light or dark theme.
+  // The workspace resolves system changes and manual overrides on the root.
   useEffect(() => {
-    if (!terminal || typeof window.matchMedia !== 'function') return
-    const query = window.matchMedia('(prefers-color-scheme: dark)')
-    const retheme = () =>
-      terminal.setTheme(themeFromTokens(getComputedStyle(document.documentElement)))
-    query.addEventListener('change', retheme)
-    return () => query.removeEventListener('change', retheme)
+    if (!terminal) return
+    const root = document.documentElement
+    const retheme = () => terminal.setTheme(themeFromTokens(getComputedStyle(root)))
+    const observer = new MutationObserver(retheme)
+    observer.observe(root, { attributeFilter: ['data-theme'] })
+    retheme()
+    return () => observer.disconnect()
   }, [terminal])
 
   // Fit the terminal to its box whenever the box changes size and is showing.

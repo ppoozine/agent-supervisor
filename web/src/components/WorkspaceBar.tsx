@@ -1,0 +1,137 @@
+import { useLayoutEffect, useState, type Ref } from 'react'
+import { readPreference, savePreference } from '../preferences'
+import type { Project } from '../types'
+import type { SidebarView } from './Sidebar'
+
+const paths = {
+  sidebar: 'M3 4h18v16H3z M9 4v16',
+  logo: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+  chevron: 'M5 9l7 7 7-7',
+  branch: 'M6 3v12 M6 15a3 3 0 1 0 .01 0 M18 3a3 3 0 1 0 .01 0 M18 9c0 6-12 2-12 7',
+  pr: 'M5 8v8 M5 2a3 3 0 1 0 .01 0 M5 16a3 3 0 1 0 .01 0 M19 16a3 3 0 1 0 .01 0 M19 16V9q0-4-4-4h-3m3-3-3 3 3 3',
+  terminal: 'M2 4h20v16H2z M6 9l3 3-3 3 M12 15h5',
+  sun: 'M12 7a5 5 0 1 0 .01 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+  board: 'M3 4h18v16H3z M9 4v16 M15 4v16',
+  archive: 'M2 4h20v4H2z M4 8v12h16V8 M10 12h4',
+  settings: 'M3 6h5m4 0h9M3 17h10m4 0h4 M10 4a2 2 0 1 0 .01 0 M15 15a2 2 0 1 0 .01 0',
+  add: 'M5 12h14 M12 5v14',
+}
+
+/** Small line icons for workspace navigation. */
+export function WorkspaceIcon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="16"
+      className="shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[name]} />
+    </svg>
+  )
+}
+
+function Appearance() {
+  const [theme, setTheme] = useState(() => {
+    const saved = readPreference('theme')
+    return saved === 'light' || saved === 'dark' ? saved : 'system'
+  })
+  useLayoutEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const root = document.documentElement
+    const update = () => {
+      root.dataset.theme = theme === 'system' ? (media?.matches ? 'dark' : 'light') : theme
+    }
+    update()
+    media?.addEventListener('change', update)
+    return () => {
+      media?.removeEventListener('change', update)
+      delete root.dataset.theme
+    }
+  }, [theme])
+  return (
+    <label className="frame-control relative" title={`Theme: ${theme}`}>
+      <WorkspaceIcon name="sun" />
+      <select
+        className="absolute inset-0 w-full cursor-pointer opacity-0"
+        aria-label="Theme"
+        value={theme}
+        onChange={(event) => {
+          setTheme(event.target.value)
+          savePreference('theme', event.target.value)
+        }}
+      >
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  )
+}
+
+interface BarProps {
+  compact: boolean
+  toggle: () => void
+  view: SidebarView
+  project?: Project
+  taskId: number | null
+  shellSlot?: Ref<HTMLDivElement>
+  newTaskBlocker: string | null
+  onNewTask: () => void
+}
+
+/** Shared workspace toolbar below any platform-owned window controls. */
+export function WorkspaceBar({
+  compact,
+  toggle,
+  view,
+  project,
+  taskId,
+  shellSlot,
+  newTaskBlocker,
+  onNewTask,
+}: BarProps) {
+  const action = compact ? 'Expand sidebar' : 'Collapse sidebar'
+  return (
+    <header className="workspace-bar">
+      <div className="flex items-center gap-2">
+        <button className="frame-control" aria-label={action} title={action} onClick={toggle}>
+          <WorkspaceIcon name="sidebar" />
+        </button>
+        <button
+          className="frame-create"
+          onClick={onNewTask}
+          disabled={newTaskBlocker !== null}
+          title={newTaskBlocker ?? 'New task'}
+          aria-label="+ New task"
+        >
+          <WorkspaceIcon name="add" />
+          New task
+        </button>
+      </div>
+      <div className="flex min-w-0 items-center justify-center gap-2 text-xs text-text-muted">
+        {project && view !== 'settings' && (
+          <>
+            <span className="truncate" title={project.repo_path}>
+              {project.name}
+            </span>
+            <span>/</span>
+          </>
+        )}
+        <strong className="shrink-0 font-semibold text-text">
+          {taskId !== null ? `Task #${taskId}` : view[0].toUpperCase() + view.slice(1)}
+        </strong>
+      </div>
+      <div className="flex items-center justify-end gap-1">
+        <Appearance />
+        <div ref={shellSlot} />
+      </div>
+    </header>
+  )
+}

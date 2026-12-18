@@ -53,6 +53,7 @@ function newTaskBlocker(projects: Project[], agents: Agent[]): string | null {
 }
 
 export function App() {
+  const [shellSlot, setShellSlot] = useState<HTMLDivElement | null>(null)
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [projects, setProjects] = useState<Project[]>([])
   const [agents, setAgents] = useState<Agent[]>([])
@@ -160,6 +161,7 @@ export function App() {
     <AgentNames.Provider value={agentNames}>
       <div className="layout">
         <Sidebar
+          shellSlot={setShellSlot}
           projects={projects}
           cards={allCards}
           view={page.kind}
@@ -206,6 +208,7 @@ export function App() {
           {page.kind === 'archive' && <Archive {...filterProps} />}
           {openTaskId !== null && (
             <TaskPage
+              shellSlot={shellSlot}
               draft={drafts[openTaskId] ?? ''}
               onDraftChange={(text, sent) =>
                 setDrafts((current) => {

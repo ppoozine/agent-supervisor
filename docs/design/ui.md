@@ -31,32 +31,15 @@
 
 ## 版面總覽
 
-```
-┌──────────────────┬────────────────────────────────────────────────────┐
-│ agent-supervisor ▣│ [Board|Archive] [All projects ▾]  6 active · 2 need you  [New task] │
-│ [ New task      ]│                                                    │
-│ Board          6 │  主區：看板 / Archive / 任務詳情 / 設定              │
-│ Archive       25 │                                                    │
-│ PROJECTS         │                                                    │
-│ web-app        3 │                                                    │
-│   ● Restyle …    │                                                    │
-│   ● Migrate …    │                                                    │
-│ api-service    2 │                                                    │
-│   ● Add rate …   │                                                    │
-│ + Add project    │                                                    │
-│ ● Live           │                                                    │
-│ Settings         │                                                    │
-└──────────────────┴────────────────────────────────────────────────────┘
-```
+桌面與 Web 共用[桌面原型](mockups/desktop.html)的框架。原生視窗按鈕由系統提供。工具列高 42px，左側收合側欄和 New task，中間顯示專案和任務編號或頁名，右側選擇主題，未封存的任務另有 Toggle shell。窄視窗從工具列收起 Shell 會回到原分頁。
 
-- 側欄寬 240px，底色比主區深一階（`--color-sidebar`），可以收合成只剩圖示（56px）。收合狀態記在 `localStorage`，讀不到時預設展開。
-- **分區要分得出來**（決策第 198 筆）：最上面是產品名稱（前面一個小的強調色方塊）與「New task」；接著是 Board／Archive、Projects、最下面的 Live 與 Settings 三區，區與區之間一條細線加間距。每個專案前面一個資料夾圖示、名稱用粗一點的字；專案的任務掛在左邊一條細的導引線上，看得出屬於哪個專案；專案之間留間距。目前選取的項目是白底加一圈細框的小卡，不是灰底。數量是圓角的小膠囊。
+- 側欄寬 238px，底色使用 `--color-sidebar`。收合成 56px 的圖示列，偏好記在 `localStorage`。儲存失敗仍可在本次操作切換。
+- 上方為 Agent Supervisor 與 Needs you。專案名稱篩選看板，旁邊的箭頭只收合該專案的任務。選取的任務用 `--color-you-bubble` 底和 `--color-accent` 文字；圓點沿用欄位顏色。底部列出 Board、Archive、連線狀態與 Settings。
 - **側欄的內容依畫面而不同**（決策第 188 筆）：
   - **看板**：每個專案底下列出它**進行中**的任務（看板四欄裡的卡片），前面的圓點顏色代表欄位，正在跑的圓點會呼吸閃爍。點任務打開詳情。
   - **看板且選了專案**：同上，選中的專案標成目前選取（`aria-current`），其他專案變淡（不隱藏）。
   - **Archive**：只列專案名稱，**不列已封存的任務**；已封存的任務只在 Archive 的表格裡。
-  - **任務詳情、設定**：同看板。
-- 側欄上方是「New task」，接著是「Board」「Archive」兩個項目（右邊是數量），再來是專案清單與「+ Add project」；最下面是連線狀態（「Live」與綠點；斷線時見「空白、載入中、錯誤」）與「Settings」。
+  - **任務詳情**：保留跨專案清單，強調目前任務。**設定**：專案清單換成設定區段。
 - 網址仍用 hash（第 109 筆，不裝路由）：`#/`、`#/archive`、`#/tasks/{id}`、`#/settings`。
 
 ## 看板（`#/`）
@@ -105,13 +88,13 @@
 ### 頁首
 
 ```
-Board /  Restyle the board and the task page  ● In review · CI running        [Archive] [Stop]
-web-app · Codex │ asv/task-27-restyle-the-board ⧉ │ PR #43 │ ✓ CI passed │ comments 1/5 │ 3.9M tok
+Restyle the board and the task page            [● In review] [PR #43] [Archive]
+asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ comments 1/5 │ 3.9M tok
 ```
 
 | 東西 | 來源 |
 | --- | --- |
-| 麵包屑「Board /」 | 回到看板（保留專案篩選） |
+| 側欄 Board | 回到看板（保留專案篩選） |
 | 標題、狀態 | `title`、`label`（顏色依 `column`）；`has_open_run` 時圓點閃爍 |
 | 專案、agent | 同看板 |
 | branch | `branch`，等寬字，旁邊一個複製按鈕；還沒有時不顯示 |
@@ -248,7 +231,7 @@ PR 還開著時出現，說明封存不會關掉 PR、不能取消封存（沿�
 
 草稿：`mockups/settings.html`。**只能看，不能改**（決策第 189 筆）。
 
-- 頁首是麵包屑「Board / Settings」，和任務頁的寫法一致（回看板的連結不放在側欄）。側欄照常有 Board、Archive 一區，下面用細線隔出「Settings」一區：Agents、GitHub、Projects、Usage、Limits and permissions，點了捲到該區。
+- 頁首是麵包屑「Board / Settings」，可直接回看板。側欄上方列出「Settings」區段：Agents、GitHub、Projects、Usage、Limits and permissions，點了捲到該區。
 - 頁首：「Settings」、上次檢查的時間（`checked_at`）、「Check again」（`POST /api/setup/check`）。下面一段說明（沿用現在的文字：agsv 不幫你登入、不存金鑰）。
 - 每一區是白底、細邊框的卡片。
 
@@ -268,7 +251,7 @@ PR 還開著時出現，說明封存不會關掉 PR、不能取消封存（沿�
 
 ## 顏色
 
-所有顏色都經過 token，元件裡不寫死色碼（第 182 筆）。深淺兩套，跟著系統的 `prefers-color-scheme` 切換。淺色是草稿上的數值；深色是同一套色相調亮、底色調暗，文字對比度都至少 4.5:1。
+所有顏色都經過 token，元件裡不寫死色碼（第 182 筆）。深淺兩套，預設跟著系統的 `prefers-color-scheme` 切換。工具列可指定 Light、Dark 或恢復 System。主題偏好存入 `agsv.theme`。淺色是草稿上的數值；深色是同一套色相調亮、底色調暗，文字對比度都至少 4.5:1。
 
 ### 介面
 
