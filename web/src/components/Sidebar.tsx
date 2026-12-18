@@ -48,6 +48,10 @@ export function Sidebar({
 }: SidebarProps) {
   const [isCompact, setCompact] = useState(() => readPreference('sidebar-collapsed') === 'true')
   const active = cards.filter((card) => BOARD_COLUMNS.includes(card.column))
+  const [showInbox, setShowInbox] = useState(false)
+  const inbox = active
+    .filter((card) => card.column === 'Needs you')
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const archivedCount = cards.length - active.length
 
   return (
@@ -79,6 +83,56 @@ export function Sidebar({
       >
         {isCompact ? '+' : '+ New task'}
       </button>
+      <button
+        className="nav-item"
+        aria-expanded={!isCompact && showInbox}
+        aria-label={`Needs you (${inbox.length})`}
+        onClick={() => {
+          setShowInbox(isCompact || !showInbox)
+          if (isCompact) {
+            setCompact(false)
+            savePreference('sidebar-collapsed', 'false')
+          }
+        }}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          className="shrink-0 fill-none stroke-current stroke-[1.7]"
+          aria-hidden="true"
+        >
+          <path d="M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3zM9 20q3 3 6 0" />
+        </svg>
+        {!isCompact && (
+          <>
+            Needs you{' '}
+            <span className="count" aria-live="polite">
+              {inbox.length}
+            </span>
+          </>
+        )}
+      </button>
+      {!isCompact && showInbox && (
+        <div aria-label="Notifications" role="region" className="mb-2">
+          {inbox.length === 0 && <p className="px-2 text-xs text-text-muted">All caught up.</p>}
+          {inbox.map((card) => (
+            <a
+              key={card.id}
+              href={`#/tasks/${card.id}`}
+              className="nav-item"
+              onClick={() => setShowInbox(false)}
+            >
+              <span className="min-w-0">
+                <span className="block truncate">{card.title}</span>
+                <span className="block truncate text-xs text-text-muted">
+                  {projects.find((p) => p.id === card.project_id)?.name} · #{card.id} · {card.label}
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
       {isCompact ? (
         <>
           <a className="ghost" href="#/" aria-label="Board" title="Board">
@@ -134,59 +188,53 @@ export function Sidebar({
             </a>
           </div>
           <div className="sidebar-section sidebar-projects">
-          <div className="sidebar-heading">
-            <span>Projects</span>
-            <button
-              className="sidebar-plan"
-              disabled
-              aria-label="Plan with main agent"
-              title="Plan with main agent · Coming in 0.5"
-            >
-              ✦ Main agent
+            <div className="sidebar-heading">
+              <span>Projects</span>
+            </div>
+            {projects.map((project) => {
+              const tasks = active
+                .filter((card) => card.project_id === project.id)
+                .sort((first, second) => second.id - first.id)
+              const isSelected = project.id === selectedProjectId
+              return (
+                <div className="sidebar-project" key={project.id}>
+                  <button
+                    className={`nav-item${selectedProjectId !== null && !isSelected ? ' is-dimmed' : ''}`}
+                    aria-current={isSelected ? 'true' : undefined}
+                    onClick={() =>
+                      onSelectProject(isSelected && view !== 'task' ? null : project.id)
+                    }
+                    title={project.repo_path}
+                  >
+                    <svg className="project-icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M1.75 3.5h4l1.5 1.5h7a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-.75.75H1.75a.75.75 0 0 1-.75-.75V4.25a.75.75 0 0 1 .75-.75Z" />
+                    </svg>
+                    <span className="truncate">{project.name}</span>
+                    <span className="count">{tasks.length}</span>
+                  </button>
+                  {/* The Archive lists only project names; archived tasks live in its table. */}
+                  {view !== 'archive' && tasks.length > 0 && (
+                    <div className="sidebar-tasks">
+                      {tasks.map((card) => (
+                        <a
+                          key={card.id}
+                          href={`#/tasks/${card.id}`}
+                          className={`sidebar-task tone-${columnTone(card.column)}${card.id === openTaskId ? ' is-open' : ''}`}
+                          aria-current={card.id === openTaskId ? 'page' : undefined}
+                          title={`${card.title} — ${card.label}`}
+                        >
+                          <span className={`dot${card.has_open_run ? ' is-live' : ''}`} />
+                          <span className="truncate">{card.title}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+            <button className="nav-item text-text-muted" onClick={onAddProject}>
+              + Add project
             </button>
-          </div>
-          {projects.map((project) => {
-            const tasks = active
-              .filter((card) => card.project_id === project.id)
-              .sort((first, second) => second.id - first.id)
-            const isSelected = project.id === selectedProjectId
-            return (
-              <div className="sidebar-project" key={project.id}>
-                <button
-                  className={`nav-item${selectedProjectId !== null && !isSelected ? ' is-dimmed' : ''}`}
-                  aria-current={isSelected ? 'true' : undefined}
-                  onClick={() => onSelectProject(isSelected ? null : project.id)}
-                  title={project.repo_path}
-                >
-                  <svg className="project-icon" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M1.75 3.5h4l1.5 1.5h7a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-.75.75H1.75a.75.75 0 0 1-.75-.75V4.25a.75.75 0 0 1 .75-.75Z" />
-                  </svg>
-                  <span className="truncate">{project.name}</span>
-                  <span className="count">{tasks.length}</span>
-                </button>
-                {/* The Archive lists only project names; archived tasks live in its table. */}
-                {view !== 'archive' && tasks.length > 0 && (
-                  <div className="sidebar-tasks">
-                    {tasks.map((card) => (
-                      <a
-                        key={card.id}
-                        href={`#/tasks/${card.id}`}
-                        className={`sidebar-task tone-${columnTone(card.column)}${card.id === openTaskId ? ' is-open' : ''}`}
-                        aria-current={card.id === openTaskId ? 'page' : undefined}
-                        title={`${card.title} — ${card.label}`}
-                      >
-                        <span className={`dot${card.has_open_run ? ' is-live' : ''}`} />
-                        <span className="truncate">{card.title}</span>
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-          <button className="nav-item text-text-muted" onClick={onAddProject}>
-            + Add project
-          </button>
           </div>
         </>
       )}

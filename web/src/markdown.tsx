@@ -7,7 +7,7 @@ type Block =
   | { kind: 'paragraph'; lines: string[] }
   | { kind: 'heading'; text: string }
   | { kind: 'list'; ordered: boolean; start: number; items: string[] }
-  | { kind: 'code'; text: string }
+  | { kind: 'code'; text: string; language?: string }
   | { kind: 'table'; header: string[]; rows: string[][] }
 
 const BULLET = /^\s*[-*]\s+(.*)$/
@@ -41,8 +41,13 @@ export function parseBlocks(text: string): Block[] {
       const code: string[] = []
       index++
       while (index < lines.length && !FENCE.test(lines[index])) code.push(lines[index++])
-      index++ // the closing fence, if any
-      blocks.push({ kind: 'code', text: code.join('\n') })
+      const language = /^```\s*(md|markdown|html|json|csv|text|txt)$/i
+        .exec(line.trim())?.[1]
+        .toLowerCase()
+      const block: Block = { kind: 'code', text: code.join('\n') }
+      if (language && lines[index]?.trim() === '```') block.language = language
+      index++
+      blocks.push(block)
       continue
     }
     const heading = HEADING.exec(line)
@@ -127,7 +132,13 @@ export function renderInline(text: string): ReactNode[] {
 }
 
 /** An agent message rendered from its markdown. */
-export function Markdown({ text }: { text: string }) {
+export function Markdown({
+  text,
+  afterCode,
+}: {
+  text: string
+  afterCode?: (index: number) => ReactNode
+}) {
   return (
     <div className="md">
       {parseBlocks(text).map((block, index) => {
@@ -140,9 +151,12 @@ export function Markdown({ text }: { text: string }) {
             )
           case 'code':
             return (
-              <pre className="md-code" key={index}>
-                <code>{block.text}</code>
-              </pre>
+              <Fragment key={index}>
+                <pre className="md-code">
+                  <code>{block.text}</code>
+                </pre>
+                {afterCode?.(index)}
+              </Fragment>
             )
           case 'list': {
             const items = block.items.map((item, itemIndex) => (

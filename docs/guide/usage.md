@@ -152,8 +152,14 @@ conflict, then the CI failure.
 
 ### The task page
 
-On windows at least 1100px wide, Chat stays on the left and Diff, Shell, Events, and Runs occupy
-the right panel. Drag the divider to resize it, or focus it and press Left or Right. Narrower
+Open **Needs you** in the sidebar to see tasks across all projects that currently need attention.
+Select an entry to open that task. This list tracks board state and has no read history. System
+notifications remain separate. **New task** defaults to the open task's project. Going back to
+the board restores its filter. Unsent messages stay with each task until you reload or close the window.
+
+On windows at least 1100px wide, Chat stays on the left and Diff, Artifacts, Events, and Runs occupy
+the right panel. **Open shell** puts the terminal below both panes. You can expand or collapse it
+without disconnecting. Drag the divider to resize it, or focus it and press Left or Right. Narrower
 windows show one tab at a time, starting with Chat. The browser remembers the last detail panel
 selected. The header shows the status, the project and agent, the branch with a copy button, the
 pull request and CI, and usage; a review, a merge conflict and the automatic rounds appear only when
@@ -166,9 +172,14 @@ the newest first and filters by source (Agent, You, Reviewer, Automatic, System)
 to see its full payload and copy it as JSON. Runs shows the task's tokens, the agent's total time
 and the automatic rounds used, then one card per run; select a card to jump to that run in Chat.
 
+**Artifacts** lists excerpts from agent replies. For example, ask the agent to put a summary table
+in a fenced code block labelled `md`. Select **View artifact** in Chat to see the formatted result
+with the task, agent, run and event. **Source** shows the excerpt as text. The viewer accepts
+`md` and `markdown` for preview. It shows `html`, `json`, `csv`, `text` and `txt` as text only.
+These excerpts come from the conversation. The viewer never opens worktree paths or runs HTML.
+
 **Shell** is a terminal in the task's worktree, for running tests, looking at files or fixing
-something by hand. It starts when you click the tab (or **Open shell**, when the page reopens on the
-Shell tab) and runs your login shell (`$SHELL`).
+something by hand. It starts when you click **Open shell** or the **Shell** tab in a narrow window and runs your login shell (`$SHELL`).
 Each task has one shell: it keeps running when you switch tabs or leave the page, and a second
 window shows the same shell with its recent output. **Clear** empties the screen; **Restart** ends
 the shell and everything running in it, then starts a new one. The shell also ends when the task is

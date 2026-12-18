@@ -53,6 +53,7 @@ function newTaskBlocker(projects: Project[], agents: Agent[]): string | null {
 }
 
 export function App() {
+  const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [projects, setProjects] = useState<Project[]>([])
   const [agents, setAgents] = useState<Agent[]>([])
   const [cards, setCards] = useState<Record<number, Card>>({})
@@ -163,7 +164,7 @@ export function App() {
           cards={allCards}
           view={page.kind}
           openTaskId={openTaskId}
-          selectedProjectId={filterProjectId}
+          selectedProjectId={openCard?.project_id ?? filterProjectId}
           onSelectProject={selectProject}
           onAddProject={() => setIsAddingProject(true)}
           onNewTask={() => setIsCreatingTask(true)}
@@ -205,6 +206,13 @@ export function App() {
           {page.kind === 'archive' && <Archive {...filterProps} />}
           {openTaskId !== null && (
             <TaskPage
+              draft={drafts[openTaskId] ?? ''}
+              onDraftChange={(text, sent) =>
+                setDrafts((current) => {
+                  if (sent !== undefined && current[openTaskId] !== sent) return current
+                  return { ...current, [openTaskId]: text }
+                })
+              }
               key={openTaskId}
               taskId={openTaskId}
               card={openCard}
@@ -219,7 +227,7 @@ export function App() {
           <NewTaskDialog
             projects={projects}
             agents={agents}
-            initialProjectId={filterProjectId}
+            initialProjectId={openCard?.project_id ?? filterProjectId}
             onCreated={(task) => {
               showCard(task)
               setIsCreatingTask(false)

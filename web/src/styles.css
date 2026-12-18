@@ -347,10 +347,6 @@
   .sidebar-task.is-open {
     @apply bg-surface text-text shadow-[0_0_0_1px_var(--color-border)];
   }
-  /* One main-agent entry beside the Projects heading; it is a placeholder until 0.5. */
-  .sidebar-plan {
-    @apply truncate rounded-full border border-dashed border-border px-2 py-px text-[10px] font-normal tracking-normal normal-case opacity-70;
-  }
   .sidebar-foot {
     @apply mt-auto flex flex-col gap-0.5 border-t border-border pt-3;
   }
@@ -867,16 +863,22 @@
     @apply m-4 rounded-md border border-dashed border-border p-6 text-center text-xs text-text-muted;
   }
   .shell-host {
-    @apply flex h-full min-h-[360px] flex-col;
+    @apply flex min-h-0 flex-1 flex-col overflow-auto;
+  }
+  .shell-dock {
+    @apply flex shrink-0 items-center gap-3 border-y border-border bg-surface px-3 py-1 text-xs;
+  }
+  .task-workspace[data-shell-only='true'] {
+    flex: 0 0 auto;
   }
   .shell-host[hidden] {
     @apply hidden;
   }
   .shell {
-    @apply flex min-h-0 flex-1 flex-col;
+    @apply flex min-h-44 flex-1 flex-col;
   }
   .shell-toolbar {
-    @apply flex items-center gap-2 border-b border-border bg-surface px-5 py-2.5;
+    @apply flex items-center gap-2 border-y border-border bg-surface px-4 py-2;
   }
   .shell-status {
     @apply size-2 shrink-0 rounded-full bg-archived;
@@ -898,7 +900,7 @@
     @apply mx-5 mt-3 mb-0 rounded-md border border-border bg-warning-bg px-3 py-2 text-xs leading-normal;
   }
   .shell-screen {
-    @apply m-5 min-h-0 flex-1 overflow-hidden rounded-md border border-border bg-surface p-2;
+    @apply m-2 min-h-20 flex-1 overflow-hidden rounded-md border border-border bg-surface p-2;
   }
 
   /* ---- Dialogs ---- */
@@ -1014,6 +1016,12 @@
   @layer components {
     .task-workspace {
       @apply flex-row;
+    }
+    .shell-host {
+      flex: 0 0 34%;
+    }
+    .shell-host[data-expanded='true'] {
+      flex-basis: 52%;
     }
     .page-tabs {
       @apply hidden;

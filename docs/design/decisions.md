@@ -107,6 +107,9 @@
 
 ## 介面
 
+- Desktop 和 Web 共用工作空間，切換任務時只在視窗記憶體保留各自草稿。Needs you 即時列出跨專案待處理任務。每次進入任務須主動開啟 Shell（209）。
+- Artifacts 先支援 agent 回覆中的靜態片段，Markdown 使用既有渲染器，其他格式僅顯示文字（210）。
+
 - 桌面原型的 Artifacts 是跨 agent 的成果檢視器。沿用 agent 產出，實際版本與可預覽格式依來源能力決定（206）。
 
 - 桌面核心包含 Agent Chat、Agent Terminal 和獨立的 Shell。原生 TUI 提前到階段 6 驗證，切換檢視與接手分開，保留同一時間只有一方控制 agent 的要求。現行 Web Shell 仍只供人操作（205）。
@@ -118,7 +121,7 @@
 - 階段 5：UI 改版透過 agsv 交給 agent 實作（任務 22 是 Codex，任務 23 是 Claude Code），只改前端，排在 Chat 之後；任務詳情頁加入 Chat 與 worktree 裡的 Shell，Shell 永遠不控制 agent（173、176、180、190）。
 - 任務詳情頁標出每一則內容的來源（你、reviewer、自動、agent、系統）與所屬的 run（180）。
 - run 執行中送出的訊息維持拒絕，介面允許先打草稿；封存或 PR 合併後不能送，PR 關閉時仍可送（183）。
-- 介面的需求以 `ui.md` 與 `mockups/`（每個畫面的 HTML 與截圖）為準：任務詳情頁用分割版（左 Chat、右 Diff／Shell／Events／Runs，窄視窗退回分頁）；深色與淺色主題都做，跟著系統切換（182）。
+- 介面的需求以 `ui.md` 與 `mockups/`（每個畫面的 HTML 與截圖）為準：任務詳情頁用分割版（左 Chat、右 Diff／Artifacts／Events／Runs、下方 Shell，窄視窗退回分頁）；深色與淺色主題都做，跟著系統切換（182）。
 - 視覺方向是 A · Calm：中性色為主、只有一個靛藍強調色、細邊框不用陰影；字型用 Inter 與 JetBrains Mono，但不從網路載入（186）。
 - Chat 左右分邊：你的訊息靠右，agent 與 reviewer 靠左，系統與自動的事件置中（187）。連續三個以上的動作收成一行摘要；agent 訊息用自己寫的小轉換器照 markdown 顯示，不設 HTML（198）。
 - Diff 照 GitHub 的排法（舊／新行號、符號欄）與 Primer 的 `diffBlob` 色票；頁首只顯示有意義的狀態，Stop 只在 run 執行中出現；側欄分區、專案有圖示、任務掛在導引線上（198）。

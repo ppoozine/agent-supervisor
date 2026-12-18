@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { App } from '../App'
+import { Sidebar } from './Sidebar'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -14,11 +17,20 @@ import { TaskPage } from './TaskPage'
 
 // jsdom cannot render a terminal; ShellTab has its own tests with a fake one.
 vi.mock('./ShellTab', () => ({
-  ShellTab: ({ taskId }: { taskId: number }) => <div>Shell for task {taskId}</div>,
+  ShellTab: ({ taskId, dockControls }: { taskId: number; dockControls?: ReactNode }) => (
+    <>
+      {' '}
+      <div>Shell for task {taskId}</div>
+      {dockControls}
+    </>
+  ),
 }))
 
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof api>()),
+  listProjects: vi.fn(),
+  listAgents: vi.fn(),
+  listTasks: vi.fn(),
   addProject: vi.fn(),
   createTask: vi.fn(),
   getTask: vi.fn(),
@@ -821,7 +833,6 @@ test('a card names its agent as the daemon does, and an unknown agent by its typ
 })
 
 test('the sidebar remembers its compact state and keeps primary actions available', async () => {
-  const { Sidebar } = await import('./Sidebar')
   const newTask = vi.fn()
   const addProject = vi.fn()
   const props = {
@@ -844,7 +855,7 @@ test('the sidebar remembers its compact state and keeps primary actions availabl
   expect(button('Expand sidebar')).toBeTruthy()
   fireEvent.click(button('Expand sidebar'))
   expect(screen.getByText('Add a power function')).toBeTruthy()
-  expect(button('Plan with main agent').disabled).toBe(true)
+  expect(button('Needs you (0)')).toBeTruthy()
 })
 
 test('branch copy reports success and clipboard failures without changing the task', async () => {
@@ -877,12 +888,20 @@ test('wide layout remembers the detail panel and supports keyboard resizing', as
   expect(separator.getAttribute('aria-valuenow')).toBe('44')
   for (let index = 0; index < 30; index++) fireEvent.keyDown(separator, { key: 'ArrowRight' })
   expect(separator.getAttribute('aria-valuenow')).toBe('30')
-  fireEvent.click(screen.getByRole('tab', { name: 'Shell' }))
-  expect(localStorage.getItem('agsv.task-panel')).toBe('Shell')
+  fireEvent.click(button('Open shell'))
+  expect(localStorage.getItem('agsv.task-panel')).toBe('Events')
+  const shell = screen.getByText('Shell for task 7')
+  fireEvent.click(button('Expand shell'))
+  expect(button('Restore height')).toBeTruthy()
+  fireEvent.click(button('Collapse shell'))
+  expect(shell.closest('[hidden]')).toBeTruthy()
+  fireEvent.click(button('Show shell'))
+  expect(screen.getByText('Shell for task 7')).toBe(shell)
   expect(await screen.findByText('Shell for task 7')).toBeTruthy()
 })
 
 test('a Shell tab remembered from last time does not start a shell until asked', async () => {
+  vi.mocked(api.getDiff).mockResolvedValue(diffOf(ONE_FILE))
   localStorage.setItem('agsv.task-panel', 'Shell')
   // The detail panel, and the tab it remembers, belong to the wide layout.
   vi.stubGlobal('matchMedia', () => ({
@@ -896,6 +915,8 @@ test('a Shell tab remembered from last time does not start a shell until asked',
   expect(screen.queryByText('Shell for task 7')).toBeNull()
   fireEvent.click(button('Open shell'))
   expect(await screen.findByText('Shell for task 7')).toBeTruthy()
+  expect(await screen.findByRole('region', { name: 'calc.py' })).toBeTruthy()
+  expect(screen.getByRole('log', { name: 'Chat' })).toBeTruthy()
 })
 
 test('Runs jumps to its Chat divider and can jump to the same run again', async () => {
@@ -932,7 +953,6 @@ test('the narrow layout opens on Chat even with a saved panel and keeps a messag
 })
 
 test('storage failures do not prevent switching panels or collapsing the sidebar', async () => {
-  const { Sidebar } = await import('./Sidebar')
   vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
     throw new Error('blocked')
   })
@@ -1003,7 +1023,8 @@ test('switching window widths preserves the selected detail panel and chat draft
     update()
   })
   expect(screen.queryByRole('tab', { name: 'Chat' })).toBeNull()
-  expect(screen.getByRole('tab', { name: 'Shell' }).getAttribute('aria-selected')).toBe('true')
+  expect(button('Collapse shell')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Events' }).getAttribute('aria-selected')).toBe('true')
   expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe(
     'draft across resize',
   )
@@ -1016,4 +1037,89 @@ test('returning to Chat follows the latest content after its hidden pane had no 
   Object.defineProperty(chat, 'scrollHeight', { configurable: true, value: 1200 })
   fireEvent.click(screen.getByRole('tab', { name: 'Chat' }))
   expect(chat.scrollTop).toBe(1200)
+})
+
+test('notifications link same-title tasks across projects using the server column', () => {
+  render(
+    <Sidebar
+      projects={[project, { ...project, id: 2, name: 'other' }]}
+      cards={[idle, makeCard({ ...idle, id: 9, project_id: 2 }), makeCard({ id: 8 })]}
+      openTaskId={7}
+      selectedProjectId={1}
+      onNewTask={vi.fn()}
+      onAddProject={vi.fn()}
+      newTaskBlocker={null}
+    />,
+  )
+  fireEvent.click(button('Needs you (2)'))
+  const inbox = within(screen.getByRole('region', { name: 'Notifications' }))
+  expect(inbox.getAllByRole('link')).toHaveLength(2)
+  expect(inbox.getByRole('link', { name: /other · #9 · Stopped/ }).getAttribute('href')).toBe(
+    '#/tasks/9',
+  )
+})
+
+test('agent snippets link to the correct event and HTML stays inert', async () => {
+  const html = '<img src="/api/tasks"><script>alert(1)</script>'
+  const snippet = '```html\n' + html + '\n```'
+  vi.mocked(api.getTask).mockResolvedValue(makeDetail({ runs: [run] }))
+  vi.mocked(api.listEventsAfter).mockResolvedValue([
+    makeEvent(2, 'agent_message', { kind: 'reasoning', text: snippet }),
+    makeEvent(3, 'agent_message', { kind: 'message', text: '```md\n**Summary**\n```\n' + snippet }),
+    makeEvent(4, 'agent_message', { kind: 'message', text: '```md\nunfinished' }),
+  ])
+  render(
+    <TaskPage
+      taskId={7}
+      card={idle}
+      project={project}
+      connectionCount={1}
+      subscribeToEvents={() => () => undefined}
+      onTaskChanged={vi.fn()}
+    />,
+  )
+  const buttons = await screen.findAllByRole('button', { name: 'View artifact' })
+  expect(buttons).toHaveLength(2)
+  fireEvent.click(buttons[1])
+  const panel = screen.getByRole('region', { name: 'Details' })
+  expect(panel.textContent).toContain('Run 1 · Event #3')
+  expect(panel.querySelector('pre')?.textContent).toBe(html)
+  expect(document.querySelector('script,img,iframe')).toBeNull()
+  fireEvent.click(buttons[0])
+  expect(panel.querySelector('strong')?.textContent).toBe('Summary')
+  fireEvent.click(button('Source'))
+  expect(panel.querySelector('pre')?.textContent).toBe('**Summary**')
+})
+
+vi.mock('../stream', () => ({
+  connectStream: ({ onOpen }: { onOpen: () => void }) => {
+    onOpen()
+    return () => undefined
+  },
+}))
+
+test('drafts follow the task across project notifications without changing the board filter', async () => {
+  const second = makeCard({ ...idle, id: 8, project_id: 2, title: 'Second task' })
+  vi.mocked(api.listProjects).mockResolvedValue([project, { ...project, id: 2, name: 'other' }])
+  vi.mocked(api.listAgents).mockResolvedValue(agents)
+  vi.mocked(api.listTasks).mockResolvedValue([idle, second])
+  vi.mocked(api.getTask).mockImplementation(async (id) => makeDetail(id === 7 ? idle : second))
+  vi.mocked(api.listEventsAfter).mockResolvedValue([])
+  localStorage.setItem('agsv.project-filter', '1')
+  window.history.replaceState(null, '', '#/tasks/7')
+  const view = render(<App />)
+  fireEvent.change(await screen.findByLabelText('Message'), { target: { value: 'private draft' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Needs you (2)' }))
+  fireEvent.click(
+    within(screen.getByRole('region', { name: 'Notifications' })).getByText('Second task'),
+  )
+  await screen.findByRole('heading', { name: 'Second task' })
+  expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('')
+  expect(screen.getByRole('button', { name: /^other/ }).getAttribute('aria-current')).toBe('true')
+  fireEvent.click(screen.getByText(idle.title))
+  await screen.findByRole('heading', { name: idle.title })
+  expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('private draft')
+  expect(localStorage.getItem('agsv.project-filter')).toBe('1')
+  view.unmount()
+  window.history.replaceState(null, '', '#/')
 })

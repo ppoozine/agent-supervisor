@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { errorMessage, restartShell } from '../api'
 import { closedNotice, ShellConnection, shellUrl, type SocketLike } from '../shell'
@@ -108,6 +108,7 @@ interface ShellTabProps {
   isAgentWorking: boolean
   /** Whether the tab is showing; the terminal stays connected while hidden. */
   visible: boolean
+  dockControls?: ReactNode
   createSocket?: (url: string) => SocketLike
   loadTerminal?: (fontFamily: string, theme: TerminalTheme) => Promise<TerminalLike>
 }
@@ -117,6 +118,7 @@ export function ShellTab({
   taskId,
   isAgentWorking,
   visible,
+  dockControls,
   createSocket = openWebSocket,
   loadTerminal = loadXterm,
 }: ShellTabProps) {
@@ -249,6 +251,7 @@ export function ShellTab({
         <button className="btn h-7 px-2 text-xs" onClick={() => void restart()}>
           Restart
         </button>
+        {dockControls}
       </div>
       {isAgentWorking && (
         <p className="shell-warning" role="note">
