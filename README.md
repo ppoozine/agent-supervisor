@@ -104,8 +104,8 @@ Other ways to install
    **In review** with the label **CI running**. The label under the title always says what the card
    is waiting for.
 6. When CI passes the card moves to **Ready to merge**. Review the diff on the task's **Diff** tab or
-   on GitHub; **Shell** opens a terminal in the task's worktree if you want to run the tests
-   yourself. Merge on GitHub. The card then leaves the board for **Archive**.
+   on GitHub; **Shell** opens [terminal tabs and split panes](docs/guide/usage.md#multiple-terminals)
+   in the task's worktree for running tests and inspecting changes. Merge on GitHub. The card then leaves the board for **Archive**.
 
 If CI fails, the card goes back to **Working** with the label **Fixing CI**: the agent gets the
 failing log. It tries at most three times; after that, or when something else goes wrong, the card

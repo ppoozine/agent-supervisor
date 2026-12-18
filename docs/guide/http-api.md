@@ -273,6 +273,11 @@ Returns the task detail. Archived tasks cannot run again. The daemon checks whet
 can be archived before ending all its terminals. If a later Git operation fails, those processes
 have already stopped.
 
+The board passes an optional JSON body such as `{"terminal_ids":["id-a","id-b"]}`.
+Include all IDs seen in the terminal list, even exited ones. An empty list requires no
+terminals. A different set returns `409 terminal_unavailable` before cleanup. Omitting
+the body skips this check for compatibility.
+
 Errors: `409 run_already_active` while a run is in progress, `409 task_not_runnable` if already
 archived.
 
@@ -304,6 +309,9 @@ Example record (the shell name depends on the environment):
 ```json
 {"id":"4f0cde397cc0430fbba05795a08b5f49","default":false,"shell":"zsh","state":"running"}
 ```
+
+POST to the base with `?prefer_default=true` to use the default slot if vacant, as the
+board does. Otherwise POST uses an extra slot. Both modes create a fresh terminal.
 
 Each task has seven extra slots and a separate slot for the default shell. Each starts in the
 task worktree and retains up to 256 KiB of output in memory. An exited terminal has state

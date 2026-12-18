@@ -38,7 +38,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, 'unreachable', 'Cannot reach the daemon. Make sure agsv serve is running.')
+    throw new ApiError(
+      0,
+      'unreachable',
+      'Cannot reach the daemon. Make sure agsv serve is running.',
+    )
   }
   const data: unknown = await response.json().catch(() => null)
   if (!response.ok) {
@@ -71,17 +75,29 @@ export const getSetup = () => request<Setup>('GET', '/setup')
 export const checkSetup = () => request<Setup>('POST', '/setup/check')
 export const getUsage = () => request<Usage>('GET', '/usage')
 export const getConfig = () => request<ServerConfig>('GET', '/config')
-/** End the task's shell; a connected page then gets a new one. `restarted` is false if none was running. */
-export const restartShell = (taskId: number) =>
-  request<{ restarted: boolean }>('POST', `/tasks/${taskId}/shell/restart`)
+export interface TaskTerminal {
+  id: string
+  default: boolean
+  shell: string
+  state: 'running' | 'exited'
+}
+
+export const listTerminals = (taskId: number) =>
+  request<TaskTerminal[]>('GET', `/tasks/${taskId}/terminals`)
+export const createTerminal = (taskId: number) =>
+  request<TaskTerminal>('POST', `/tasks/${taskId}/terminals?prefer_default=true`)
+export const restartTerminal = (taskId: number, id: string) =>
+  request<TaskTerminal>('POST', `/tasks/${taskId}/terminals/${encodeURIComponent(id)}/restart`)
+export const closeTerminal = (taskId: number, id: string) =>
+  request<{ closed: boolean }>('DELETE', `/tasks/${taskId}/terminals/${encodeURIComponent(id)}`)
 export const listTasks = () => request<Card[]>('GET', '/tasks')
 export const createTask = (task: NewTask) => request<TaskDetail>('POST', '/tasks', task)
 export const getTask = (taskId: number) => request<TaskDetail>('GET', `/tasks/${taskId}`)
 export const sendMessage = (taskId: number, text: string) =>
   request<TaskDetail>('POST', `/tasks/${taskId}/messages`, { text })
 export const stopTask = (taskId: number) => request<TaskDetail>('POST', `/tasks/${taskId}/stop`)
-export const archiveTask = (taskId: number) =>
-  request<TaskDetail>('POST', `/tasks/${taskId}/archive`)
+export const archiveTask = (taskId: number, terminalIds: string[]) =>
+  request<TaskDetail>('POST', `/tasks/${taskId}/archive`, { terminal_ids: terminalIds })
 export const getDiff = (taskId: number) => request<TaskDiff>('GET', `/tasks/${taskId}/diff`)
 
 const EVENT_PAGE_SIZE = 500

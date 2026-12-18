@@ -313,12 +313,18 @@ class ShellManager:
         logger.info("started a shell for task %s (pid %s)", task_id, shell.pid)
         return shell
 
-    async def create(self, task_id: int, cwd: Path) -> Terminal:
+    async def create(self, task_id: int, cwd: Path, *, prefer_default: bool = False) -> Terminal:
         """Start a separate shell, bounded even if previous shells have exited."""
         async with self._lock_for(task_id):
-            if sum(not t.default for t in self.terminals(task_id)) >= MAX_EXTRA_TERMINALS:
+            default = prefer_default and self._default(task_id) is None
+            if (
+                not default
+                and sum(not t.default for t in self.terminals(task_id)) >= MAX_EXTRA_TERMINALS
+            ):
                 raise TerminalUnavailableError("close a terminal before opening another")
-            terminal = Terminal(uuid4().hex, await self._spawn(task_id, cwd, DEFAULT_SIZE))
+            terminal = Terminal(
+                uuid4().hex, await self._spawn(task_id, cwd, DEFAULT_SIZE), default=default
+            )
             self._tasks.setdefault(task_id, {})[terminal.id] = terminal
             return terminal
 

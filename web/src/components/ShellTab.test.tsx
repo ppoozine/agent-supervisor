@@ -1,14 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import * as api from '../api'
 import type { SocketLike } from '../shell'
 import { ShellTab, themeFromTokens, type TerminalLike } from './ShellTab'
-
-vi.mock('../api', async (importOriginal) => ({
-  ...(await importOriginal<typeof api>()),
-  restartShell: vi.fn(),
-}))
 
 afterEach(() => {
   cleanup()
@@ -47,7 +41,11 @@ function fakeTerminal() {
     }),
     onData: vi.fn((listener: (data: string) => void) => {
       typed = listener
-      return { dispose: vi.fn() }
+      return {
+        dispose: () => {
+          typed = () => undefined
+        },
+      }
     }),
     onResize: vi.fn(() => ({ dispose: vi.fn() })),
     fit: vi.fn(),
@@ -61,7 +59,8 @@ function fakeTerminal() {
   return terminal
 }
 
-async function renderShell(props: { isAgentWorking?: boolean } = {}) {
+async function renderShell() {
+  const onAction = vi.fn()
   const terminal = fakeTerminal()
   const sockets: FakeSocket[] = []
   const createSocket = (url: string) => {
@@ -73,20 +72,24 @@ async function renderShell(props: { isAgentWorking?: boolean } = {}) {
   render(
     <ShellTab
       taskId={7}
-      isAgentWorking={props.isAgentWorking ?? false}
+      terminalId="abc"
+      label="Shell 1"
+      focused
+      onStatus={vi.fn()}
+      onAction={onAction}
       visible
       createSocket={createSocket}
       loadTerminal={loadTerminal}
     />,
   )
   await vi.waitFor(() => expect(sockets.length).toBe(1))
-  return { terminal, sockets }
+  return { terminal, sockets, onAction }
 }
 
 test('connects to the task’s shell at the terminal’s size and shows where it runs', async () => {
   const { terminal, sockets } = await renderShell()
 
-  expect(sockets[0].url).toMatch(/\/api\/tasks\/7\/shell\?rows=24&cols=80$/)
+  expect(sockets[0].url).toMatch(/\/api\/tasks\/7\/terminals\/abc\?rows=24&cols=80$/)
   sockets[0].receive(JSON.stringify({ type: 'opened', shell: 'zsh', cwd: '/work/task-7' }))
   sockets[0].receive(new TextEncoder().encode('hello\r\n').buffer)
 
@@ -98,14 +101,16 @@ test('connects to the task’s shell at the terminal’s size and shows where it
 test('what is typed in the terminal goes to the shell', async () => {
   const { terminal, sockets } = await renderShell()
 
+  terminal.type('before')
+  expect(sockets[0].sent).toEqual([])
+  sockets[0].receive(JSON.stringify({ type: 'opened', shell: 'sh', cwd: '/w' }))
   terminal.type('ls\r')
 
   expect(Array.from(sockets[0].sent[0] as Uint8Array)).toEqual([108, 115, 13])
 })
 
-test('when the shell exits the terminal says so, and Restart starts a new one', async () => {
-  vi.mocked(api.restartShell).mockResolvedValue({ restarted: false })
-  const { terminal, sockets } = await renderShell()
+test('when the shell exits the terminal says so, and Restart asks for confirmation', async () => {
+  const { terminal, sockets, onAction } = await renderShell()
   sockets[0].receive(JSON.stringify({ type: 'closed', reason: 'exited', exit_code: 0 }))
 
   expect(screen.getByRole('status').textContent).toBe('Ended')
@@ -113,9 +118,8 @@ test('when the shell exits the terminal says so, and Restart starts a new one', 
 
   fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
 
-  await vi.waitFor(() => expect(sockets.length).toBe(2))
-  expect(api.restartShell).toHaveBeenCalledWith(7)
-  expect(terminal.reset).toHaveBeenCalled()
+  expect(onAction).toHaveBeenCalledWith('Restart')
+  expect(sockets).toHaveLength(1)
 })
 
 test('a restart from another page reconnects by itself', async () => {
@@ -133,12 +137,6 @@ test('Clear empties the terminal without touching the shell', async () => {
 
   expect(terminal.clear).toHaveBeenCalled()
   expect(sockets[0].sent).toEqual([])
-})
-
-test('while the agent works in the same worktree, the tab warns about the shared commit', async () => {
-  await renderShell({ isAgentWorking: true })
-
-  expect(screen.getByRole('note').textContent).toMatch(/end up in the same commit/)
 })
 
 test('the terminal takes its colors from the page’s tokens', () => {
@@ -173,4 +171,23 @@ test('reconnecting starts from a clean screen before the recent output is replay
   sockets[0].receive(JSON.stringify({ type: 'opened', shell: 'zsh', cwd: '/w' }))
 
   expect(terminal.reset).toHaveBeenCalled()
+})
+
+test('a dropped socket reconnects to its ID without replaying offline input', async () => {
+  const { terminal, sockets } = await renderShell()
+  sockets[0].receive(JSON.stringify({ type: 'opened', shell: 'sh', cwd: '/w' }))
+  vi.useFakeTimers()
+  try {
+    act(() => sockets[0].close())
+    expect(screen.getByRole('status').textContent).toBe('Reconnecting…')
+    terminal.type('offline')
+    expect(sockets[0].sent).toEqual([])
+    act(() => {
+      vi.advanceTimersByTime(1600)
+    })
+    expect(sockets[1].url).toBe(sockets[0].url)
+    expect(sockets[1].sent).toEqual([])
+  } finally {
+    vi.useRealTimers()
+  }
 })

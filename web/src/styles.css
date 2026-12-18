@@ -874,11 +874,41 @@
   .shell-host[hidden] {
     @apply hidden;
   }
+  .terminal-strip {
+    @apply flex shrink-0 items-center gap-1 overflow-x-auto border-y border-border bg-surface px-2 text-xs;
+  }
+  .terminal-strip > :not([role='group']) {
+    @apply shrink-0 whitespace-nowrap;
+  }
+  .terminal-tab {
+    @apply flex shrink-0 items-center gap-2 border-b-2 border-transparent bg-transparent px-3 py-2.5 text-text-muted hover:bg-surface-raised;
+  }
+  .terminal-tab[data-shown='true'] {
+    @apply text-text;
+  }
+  .terminal-tab[aria-pressed='true'] {
+    @apply border-accent bg-surface-raised font-medium text-accent;
+  }
+  .terminal-panes {
+    @apply flex min-h-36 flex-1;
+  }
+  .terminal-panes[data-direction='down'][data-split='true'] {
+    @apply min-h-72 flex-col;
+  }
+  .terminal-pane {
+    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+  }
+  .terminal-pane[hidden] {
+    @apply hidden;
+  }
+  .terminal-panes[data-split='true'] .terminal-pane[data-focused='true'] .shell-screen {
+    @apply border-accent;
+  }
   .shell {
-    @apply flex min-h-44 flex-1 flex-col;
+    @apply flex min-h-0 min-w-0 flex-1 flex-col;
   }
   .shell-toolbar {
-    @apply flex items-center gap-2 border-y border-border bg-surface px-4 py-2;
+    @apply flex shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap px-3 py-1;
   }
   .shell-status {
     @apply size-2 shrink-0 rounded-full bg-archived;
@@ -897,10 +927,10 @@
     @apply min-w-0 flex-1 truncate font-mono text-xs text-text-muted;
   }
   .shell-warning {
-    @apply mx-5 mt-3 mb-0 rounded-md border border-border bg-warning-bg px-3 py-2 text-xs leading-normal;
+    @apply m-0 border-b border-border bg-warning-bg px-3 py-1 text-xs leading-normal;
   }
   .shell-screen {
-    @apply m-2 min-h-20 flex-1 overflow-hidden rounded-md border border-border bg-surface p-2;
+    @apply mx-1.5 mb-1.5 min-h-0 flex-1 overflow-hidden rounded-md border border-border bg-surface p-2;
   }
 
   /* ---- Dialogs ---- */

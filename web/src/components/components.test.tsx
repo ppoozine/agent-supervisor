@@ -15,9 +15,9 @@ import { SettingsPage } from './SettingsPage'
 import { AgentNames, TaskCard } from './TaskCard'
 import { TaskPage } from './TaskPage'
 
-// jsdom cannot render a terminal; ShellTab has its own tests with a fake one.
-vi.mock('./ShellTab', () => ({
-  ShellTab: ({ taskId, dockControls }: { taskId: number; dockControls?: ReactNode }) => (
+// The dock and its xterm connections have their own tests.
+vi.mock('./TerminalDock', () => ({
+  TerminalDock: ({ taskId, dockControls }: { taskId: number; dockControls?: ReactNode }) => (
     <>
       {' '}
       <div>Shell for task {taskId}</div>
@@ -38,6 +38,7 @@ vi.mock('../api', async (importOriginal) => ({
   sendMessage: vi.fn(),
   stopTask: vi.fn(),
   archiveTask: vi.fn(),
+  listTerminals: vi.fn().mockResolvedValue([]),
   getDiff: vi.fn(),
   getSetup: vi.fn(),
   checkSetup: vi.fn(),
@@ -598,17 +599,17 @@ test('archiving a task with an open pull request asks first', async () => {
   await screen.findByText('working on it')
 
   fireEvent.click(button('Archive'))
-  expect(screen.getByText(/PR #12 is still open/)).toBeTruthy()
+  expect(await screen.findByText(/PR #12 is still open/)).toBeTruthy()
   fireEvent.click(button('Cancel'))
 
   expect(screen.queryByText(/PR #12 is still open/)).toBeNull()
   expect(api.archiveTask).not.toHaveBeenCalled()
 
   fireEvent.click(button('Archive'))
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archive' }))
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' }))
 
   await waitFor(() => expect(onTaskChanged).toHaveBeenCalledWith(archived))
-  expect(api.archiveTask).toHaveBeenCalledWith(7)
+  expect(api.archiveTask).toHaveBeenCalledWith(7, [])
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
@@ -620,7 +621,7 @@ test('archiving a task without an open pull request does not ask', async () => {
 
   fireEvent.click(button('Archive'))
 
-  await waitFor(() => expect(api.archiveTask).toHaveBeenCalledWith(7))
+  await waitFor(() => expect(api.archiveTask).toHaveBeenCalledWith(7, []))
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
@@ -1122,4 +1123,22 @@ test('drafts follow the task across project notifications without changing the b
   expect(localStorage.getItem('agsv.project-filter')).toBe('1')
   view.unmount()
   window.history.replaceState(null, '', '#/')
+})
+
+test('archive checks all terminal IDs even if the dock was never opened', async () => {
+  vi.mocked(api.listTerminals).mockResolvedValueOnce([
+    {id:'first',default:true,shell:'zsh',state:'running'},
+    {id:'second',default:false,shell:'sh',state:'exited'},
+  ])
+  vi.mocked(api.archiveTask).mockRejectedValueOnce(new Error('Terminals changed'))
+  renderTaskPage(idle)
+  await screen.findByText('working on it')
+  fireEvent.click(button('Archive'))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.textContent).toContain('Shell 1 · zsh · running · first')
+  expect(dialog.textContent).toContain('Shell 2 · sh · exited · second')
+  expect(api.archiveTask).not.toHaveBeenCalled()
+  fireEvent.click(within(dialog).getByRole('button',{name:'Archive'}))
+  await screen.findByText('Terminals changed')
+  expect(api.archiveTask).toHaveBeenCalledWith(7,['first','second'])
 })

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { errorMessage, restartShell } from '../api'
+import { errorMessage } from '../api'
 import { closedNotice, ShellConnection, shellUrl, type SocketLike } from '../shell'
 
 /** The parts of xterm.js the tab uses; tests pass a fake, since jsdom cannot render a terminal. */
@@ -80,7 +80,9 @@ async function loadXterm(fontFamily: string, theme: TerminalTheme): Promise<Term
 }
 
 /** Terminal colors from the page's tokens, so the terminal follows the light or dark theme. */
-export function themeFromTokens(style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): TerminalTheme {
+export function themeFromTokens(
+  style: Pick<CSSStyleDeclaration, 'getPropertyValue'>,
+): TerminalTheme {
   const token = (name: string, fallback: string): string =>
     style.getPropertyValue(name).trim() || fallback
   const accent = token('--color-accent', '#4b4fc9')
@@ -95,7 +97,7 @@ export function themeFromTokens(style: Pick<CSSStyleDeclaration, 'getPropertyVal
   }
 }
 
-type Status = 'connecting' | 'connected' | 'ended' | 'lost'
+export type Status = 'connecting' | 'connected' | 'ended' | 'lost'
 
 const RECONNECT_DELAY_MS = 1500
 
@@ -104,11 +106,13 @@ const openWebSocket = (url: string): SocketLike => new WebSocket(url)
 
 interface ShellTabProps {
   taskId: number
-  /** The agent is running in the same worktree: warn that changes end up in its commit. */
-  isAgentWorking: boolean
-  /** Whether the tab is showing; the terminal stays connected while hidden. */
+  terminalId: string
+  label: string
   visible: boolean
-  dockControls?: ReactNode
+  focused: boolean
+  focusRequest?: number
+  onStatus: (id: string, status: Status) => void
+  onAction: (action: 'Restart' | 'Close') => void
   createSocket?: (url: string) => SocketLike
   loadTerminal?: (fontFamily: string, theme: TerminalTheme) => Promise<TerminalLike>
 }
@@ -116,9 +120,13 @@ interface ShellTabProps {
 /** A terminal in the task's worktree. The shell keeps running when the page goes away. */
 export function ShellTab({
   taskId,
-  isAgentWorking,
+  terminalId,
+  label,
   visible,
-  dockControls,
+  focused,
+  focusRequest,
+  onStatus,
+  onAction,
   createSocket = openWebSocket,
   loadTerminal = loadXterm,
 }: ShellTabProps) {
@@ -156,7 +164,8 @@ export function ShellTab({
   useEffect(() => {
     if (!terminal || typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(prefers-color-scheme: dark)')
-    const retheme = () => terminal.setTheme(themeFromTokens(getComputedStyle(document.documentElement)))
+    const retheme = () =>
+      terminal.setTheme(themeFromTokens(getComputedStyle(document.documentElement)))
     query.addEventListener('change', retheme)
     return () => query.removeEventListener('change', retheme)
   }, [terminal])
@@ -166,12 +175,26 @@ export function ShellTab({
     const element = screenRef.current
     if (!terminal || !element || !visible) return
     terminal.fit()
-    terminal.focus()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => terminal.fit())
     observer.observe(element)
     return () => observer.disconnect()
   }, [terminal, visible])
+
+  useEffect(() => {
+    if (visible && focused) terminal?.focus()
+  }, [visible, focused, terminal, focusRequest])
+
+  useEffect(() => {
+    onStatus(terminalId, status)
+  }, [terminalId, status, onStatus])
+
+  const socket = useRef<ShellConnection | null>(null)
+  useEffect(() => {
+    if (!terminal || !visible || !focused || status !== 'connected') return
+    const typing = terminal.onData((data) => socket.current?.send(data))
+    return () => typing.dispose()
+  }, [terminal, visible, focused, status])
 
   // Connect, and connect again after Restart or a dropped connection.
   useEffect(() => {
@@ -179,7 +202,9 @@ export function ShellTab({
     setStatus('connecting')
     let retry: ReturnType<typeof setTimeout> | undefined
     const connection = new ShellConnection(
-      createSocket(shellUrl(window.location, taskId, { rows: terminal.rows, cols: terminal.cols })),
+      createSocket(
+        shellUrl(window.location, taskId, { rows: terminal.rows, cols: terminal.cols }, terminalId),
+      ),
       {
         onOpened: (message) => {
           // The scrollback follows; start from a clean screen so a reconnect does not repeat it.
@@ -204,29 +229,15 @@ export function ShellTab({
         },
       },
     )
-    const typing = terminal.onData((data) => connection.send(data))
+    socket.current = connection
     const resizing = terminal.onResize(({ rows, cols }) => connection.resize(rows, cols))
     return () => {
       clearTimeout(retry)
-      typing.dispose()
+      socket.current = null
       resizing.dispose()
       connection.close()
     }
-  }, [terminal, taskId, attempt, createSocket])
-
-  const restart = async (): Promise<void> => {
-    setError(null)
-    try {
-      const { restarted } = await restartShell(taskId)
-      // With no shell running there is nothing to say "restarted"; connect again here.
-      if (!restarted) {
-        terminal?.reset()
-        setAttempt((count) => count + 1)
-      }
-    } catch (failure) {
-      setError(errorMessage(failure))
-    }
-  }
+  }, [terminal, taskId, terminalId, attempt, createSocket])
 
   const statusText = {
     connecting: 'Connecting…',
@@ -239,25 +250,27 @@ export function ShellTab({
     <div className="shell">
       <div className="shell-toolbar">
         <span className={`shell-status is-${status}`} aria-hidden="true" />
+        <b className="shrink-0 text-xs">{label}</b>
         <span className="shell-name" role="status">
           {statusText}
         </span>
         <span className="shell-cwd" title={where?.cwd}>
           {where?.cwd}
         </span>
-        <button className="btn h-7 px-2 text-xs" onClick={() => terminal?.clear()}>
+        <button className="ghost text-xs" onClick={() => terminal?.clear()}>
           Clear
         </button>
-        <button className="btn h-7 px-2 text-xs" onClick={() => void restart()}>
+        <button className="ghost text-xs" onClick={() => onAction('Restart')}>
           Restart
         </button>
-        {dockControls}
+        <button
+          className="ghost text-xs"
+          aria-label={`Close ${label}`}
+          onClick={() => onAction('Close')}
+        >
+          ×
+        </button>
       </div>
-      {isAgentWorking && (
-        <p className="shell-warning" role="note">
-          The agent is working in this worktree. Files you change here end up in the same commit.
-        </p>
-      )}
       {error && (
         <p className="alert m-3" role="alert">
           {error}

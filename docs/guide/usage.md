@@ -178,18 +178,30 @@ with the task, agent, run and event. **Source** shows the excerpt as text. The v
 `md` and `markdown` for preview. It shows `html`, `json`, `csv`, `text` and `txt` as text only.
 These excerpts come from the conversation. The viewer never opens worktree paths or runs HTML.
 
-**Shell** is a terminal in the task's worktree, for running tests, looking at files or fixing
-something by hand. It starts when you click **Open shell** or the **Shell** tab in a narrow window and runs your login shell (`$SHELL`).
-The current board exposes the default shell. The [terminal API](http-api.md#task-terminals)
-can start up to seven additional independent shells in the same worktree. Archive ends all
-of them, including shells outside the board. Stop only affects the agent.
+### Multiple terminals
 
-The default shell keeps running when you switch tabs or leave the page, and a second
-window shows the same shell with its recent output. **Clear** empties the screen; **Restart** ends
-the shell and everything running in it, then starts a new one. The shell also ends when the task is
-archived or `agsv serve` stops. While the agent is running, a note reminds you that it works in the
-same worktree: files you change end up in the agent's commit. What you type is not recorded in the
-task's events, and the shell never talks to the agent.
+Select **Open shell** (or the **Shell** tab on a narrow screen). The board lists the task's
+existing terminals and opens the first one. If there are none, it starts your shell
+(`$SHELL`) in the task worktree. Each task supports up to eight terminals.
+
+- Select **＋** for a new tab. **Split right** and **Split down** open a second terminal
+  beside or below the current one. Once two panes are visible, those buttons change the
+  layout without starting another process.
+- To see two existing terminals together, use **Pair…**. Click inside a pane to direct
+  input to it. **Unsplit** keeps the focused pane visible. Other tabs keep running.
+- **Clear** clears the local screen. **Restart** replaces that terminal's process.
+  **×** closes the terminal and frees its slot. Both destructive actions ask first.
+  Exited terminals keep their slot and recent output until you restart or close them.
+- **Refresh terminals** updates the list after changes in another window. Leaving a task
+  or collapsing the dock keeps the processes running. When you return, open Shell again.
+  Connections use the [terminal ID](http-api.md#task-terminals) and replay up to 256 KiB of
+  output. Offline keystrokes are discarded. Reloading resets the pane layout.
+
+Terminals have independent working directories, environments and output, but share files
+with the agent. Your edits can end up in its commit. Terminal input never enters the task
+events or agent session. **Stop** only stops the agent. **Archive** lists all terminals
+before ending them. If the list changes, review it again. Stopping the daemon ends all
+terminals.
 
 ### The Chat tab
 

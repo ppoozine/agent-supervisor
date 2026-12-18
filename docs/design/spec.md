@@ -523,11 +523,11 @@ Stop 只能用在已經存在的 run 上。CI 失敗後、Dispatcher 還沒建�
 | `GET /api/tasks/{id}` | 任務詳情，含這個任務所有的 run |
 | `POST /api/tasks/{id}/messages` | 對同一個 session 追加指令；已有 run 在執行時回報錯誤 |
 | `POST /api/tasks/{id}/stop` | 中止正在跑的 run；沒有 run 在跑時回報錯誤 |
-| `POST /api/tasks/{id}/archive` | 封存並清掉 worktree；條件見「中止與封存」 |
+| `POST /api/tasks/{id}/archive` | 封存並清掉 worktree。可傳 `terminal_ids` 核對清單，條件見「中止與封存」 |
 | `GET /api/tasks/{id}/events` | 稽核紀錄，分頁 |
 | `GET /api/tasks/{id}/diff` | 任務的 branch 相對於基底分支的 diff |
 | `GET /api/tasks/{id}/terminals` | 依建立順序列出 ID、預設標記、shell 名稱與執行或退出狀態 |
-| `POST /api/tasks/{id}/terminals` | 新增獨立 PTY，最多七個額外名額。此路徑下變更狀態的操作均要求看板來源 |
+| `POST /api/tasks/{id}/terminals` | 新增獨立 PTY，最多七個額外名額，`?prefer_default=true` 優先使用空的預設名額。此路徑下變更狀態的操作均要求看板來源 |
 | `WS /api/tasks/{id}/terminals/{terminal_id}` | 只連指定的 Terminal。已退出則重播輸出與退出狀態，不自動建立 |
 | `POST /api/tasks/{id}/terminals/{terminal_id}/restart` | 立即重啟指定的 Terminal，沿用 ID |
 | `DELETE /api/tasks/{id}/terminals/{terminal_id}` | 結束指定的 Terminal 並釋放名額 |
@@ -597,10 +597,10 @@ React + Vite + TypeScript，放在 `web/`。
 - **連線**：先連上 `/stream` 再抓資料。連線出錯時前端自己關掉，2 秒後重開（瀏覽器的 `EventSource` 在 daemon 沒開時不會自己重試）。每次連上都重新抓專案、agent、看板；開著的詳情頁從已經有的最後一筆事件之後補抓，用編號去掉重複的。
 - **Diff 分頁**：把 `GET /tasks/{id}/diff` 回的文字依檔案分段，每個檔案標出新增與刪除的行數，新增的行綠底、刪除的行紅底。卡片的 `head_sha` 變了就重新抓，所以開著的分頁會跟上新的 push。不做並排檢視、語法上色與逐行留言。
 - **Log 分頁與 Events 分頁用同一份事件**：Log 把 agent 的訊息、指令與輸出、工具呼叫排成容易讀的樣子，Events 原樣列出並可依類型篩選。
-- **封存前的確認**：任務的 PR 還開著時，按 Archive 先跳出確認框說明後果，確認才送出。只做在介面上，API 與 CLI 不擋。
+- **封存前的確認**：按 Archive 先查 Terminal。PR 還開著或有 Terminal 時需確認。看板送出所有 ID（含已退出），Runner 鎖內發現清單異動時回 409。未附內容的 API 呼叫與 CLI 沿用原行為。
 - **錯誤**：API 回的 `message` 直接顯示在操作的旁邊。
 - **工作空間**：Needs you 依 API 的同名欄位跨專案列出任務，連到對應 ID。視窗記憶體按任務保留草稿。Artifacts 的事件來源見[桌面工作空間](desktop.md)。
-- **Shell**：在任務的 worktree 開一個 terminal（xterm.js），第一次開啟下方 Shell 或窄版分頁時才連線，之後切到別的分頁也不斷線。目前任務頁只連預設 shell，離開頁面後繼續跑，重新連線先收到最近的輸出；Restart、封存、daemon 停止、shell 自己結束時關掉。輸入不記進事件，shell 不經過 adapter、不寫進 agent 的 session（決策第 173、196 筆）。
+- **Shell**：在任務的 worktree 開一個 terminal（xterm.js），第一次開啟下方 Shell 或窄版分頁時才連線，之後切到別的分頁也不斷線。任務頁依 ID 連線，可開八個分頁並顯示其中兩個。離開頁面後繼續跑，重新連線先收到最近的輸出；Restart、封存、daemon 停止、shell 自己結束時關掉。輸入不記進事件，shell 不經過 adapter、不寫進 agent 的 session（決策第 173、196 筆）。
 
 ## 安裝與發布
 

@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
-import { archiveTask, errorMessage, getTask, listEventsAfter, sendMessage, stopTask } from '../api'
+import {
+  archiveTask,
+  errorMessage,
+  getTask,
+  listEventsAfter,
+  listTerminals,
+  type TaskTerminal,
+  sendMessage,
+  stopTask,
+} from '../api'
 import { formatCount, formatUsage, mergeEvents, pullRequestUrl } from '../format'
 import { currentSubmitShortcutLabel, submitOnShortcut } from '../keys'
 import type { Card, EventRow, Project, TaskDetail } from '../types'
@@ -8,7 +17,7 @@ import { Dialog } from './Dialog'
 import { DiffTab } from './DiffTab'
 import { ArtifactsTab, collectArtifacts } from './ArtifactsTab'
 import { ChatTab } from './ChatTab'
-import { ShellTab } from './ShellTab'
+import { TerminalDock } from './TerminalDock'
 import { EventsTab, RunsTab } from './TaskTabs'
 import { StatusLabel } from './StatusLabel'
 import { Attempts, Checks, useAgentName } from './TaskCard'
@@ -87,7 +96,7 @@ export function TaskPage(props: TaskPageProps) {
   const artifactIds = useMemo(() => new Set(artifacts.map((item) => item.id)), [artifacts])
   const [error, setError] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)
-  const [isConfirmingArchive, setIsConfirmingArchive] = useState(false)
+  const [archiveList, setArchiveList] = useState<TaskTerminal[] | null>(null)
   // The last event up to which catching up is complete. Only a successful catch-up moves it
   // forward; pushed events do not count, otherwise a failed catch-up would leave a gap that is
   // never filled.
@@ -176,14 +185,28 @@ export function TaskPage(props: TaskPageProps) {
     : current.pr_state === 'merged'
       ? 'The pull request was merged, so this task cannot run again.'
       : null
-  const archive = async (): Promise<void> => {
-    await perform('archive', () => archiveTask(taskId))
-    setIsConfirmingArchive(false)
+  const archive = async (terminals: TaskTerminal[]): Promise<void> => {
+    await perform('archive', () =>
+      archiveTask(
+        taskId,
+        terminals.map((item) => item.id),
+      ),
+    )
+    setArchiveList(null)
   }
-  // Archiving does not close the PR and cannot be undone, so ask first while the PR is open.
-  const requestArchive = (): void => {
-    if (hasOpenPullRequest) setIsConfirmingArchive(true)
-    else void archive()
+  const requestArchive = async (): Promise<void> => {
+    setBusyAction('checking')
+    setError(null)
+    try {
+      const terminals = await listTerminals(taskId)
+      if (hasOpenPullRequest || terminals.length) {
+        setArchiveList(terminals)
+        setBusyAction(null)
+      } else await archive(terminals)
+    } catch (failure) {
+      setError(errorMessage(failure))
+      setBusyAction(null)
+    }
   }
 
   return (
@@ -271,20 +294,34 @@ export function TaskPage(props: TaskPageProps) {
           </span>
         </div>
       </header>
-      {isConfirmingArchive && (
+      {archiveList && (
         <Dialog
           title="Archive this task?"
           submitLabel="Archive"
           isBusy={busyAction === 'archive'}
           error={null}
-          onSubmit={() => void archive()}
-          onClose={() => setIsConfirmingArchive(false)}
+          onSubmit={() => void archive(archiveList)}
+          onClose={() => setArchiveList(null)}
         >
+          {hasOpenPullRequest && (
+            <p>PR #{current.pr_number} is still open. Merge or close it on GitHub.</p>
+          )}
+          {archiveList.length > 0 && (
+            <>
+              <p>Archiving ends these terminals and discards their output before Git cleanup.</p>
+              <ul>
+                {archiveList.map((item, index) => (
+                  <li key={item.id}>
+                    Shell {index + 1} · {item.shell} · {item.state} · {item.id.slice(0, 8)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <p>
-            PR #{current.pr_number} is still open. After archiving, CI failures are no longer fixed
-            automatically and you cannot send messages. Archiving cannot be undone.
+            After archiving, CI failures are no longer fixed automatically and you cannot send
+            messages. Archiving cannot be undone.
           </p>
-          <p>Merge or close the PR on GitHub.</p>
         </Dialog>
       )}
       {error && (
@@ -482,7 +519,8 @@ export function TaskPage(props: TaskPageProps) {
       )}
       {!isArchived && hasOpenedShell && (
         <div className="shell-host" hidden={!shellVisible} data-expanded={expanded}>
-          <ShellTab
+          <TerminalDock
+            onExpand={() => setExpanded(true)}
             taskId={taskId}
             isAgentWorking={current.has_open_run}
             visible={shellVisible}

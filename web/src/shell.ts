@@ -2,7 +2,8 @@
 // Binary frames are terminal bytes; text frames are JSON control messages.
 
 /** Why the daemon ended the shell, or why there is none. */
-export type ClosedReason = 'exited' | 'closed' | 'restarted' | 'archived' | 'shutdown' | 'unavailable'
+export type ClosedReason =
+  'exited' | 'closed' | 'restarted' | 'archived' | 'shutdown' | 'unavailable'
 
 export type ShellMessage =
   | { type: 'opened'; shell: string; cwd: string }
@@ -13,9 +14,10 @@ export function shellUrl(
   location: Pick<Location, 'protocol' | 'host'>,
   taskId: number,
   size: { rows: number; cols: number },
+  terminalId: string,
 ): string {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${scheme}://${location.host}/api/tasks/${taskId}/shell?rows=${size.rows}&cols=${size.cols}`
+  return `${scheme}://${location.host}/api/tasks/${taskId}/terminals/${encodeURIComponent(terminalId)}?rows=${size.rows}&cols=${size.cols}`
 }
 
 /** What to print in the terminal when the shell ends, or null when the page reconnects by itself. */
@@ -26,13 +28,13 @@ export function closedNotice(message: Extract<ShellMessage, { type: 'closed' }>)
     case 'exited':
       return `Shell exited${message.exit_code === null ? '' : ` with code ${message.exit_code}`}. Press Restart to start a new one.`
     case 'closed':
-      return 'The shell was closed. Press Restart to start a new one.'
+      return 'This terminal was closed.'
     case 'archived':
       return 'The task was archived, so its shell was closed.'
     case 'shutdown':
       return 'agent-supervisor stopped, so the shell was closed.'
     case 'unavailable':
-      return "This task has no worktree, so there is no shell."
+      return 'The terminal or its worktree is no longer available.'
   }
 }
 
@@ -69,6 +71,7 @@ export class ShellConnection {
   ) {
     socket.binaryType = 'arraybuffer'
     socket.onmessage = (event) => {
+      if (this.closedByPage || this.closedByDaemon) return
       if (typeof event.data === 'string') {
         const message = JSON.parse(event.data) as ShellMessage
         if (message.type === 'opened') handlers.onOpened(message)
@@ -87,12 +90,14 @@ export class ShellConnection {
 
   /** Keystrokes or pasted text, as typed into the terminal. */
   send(text: string): void {
-    if (this.socket.readyState === OPEN) this.socket.send(encoder.encode(text))
+    if (!this.closedByPage && !this.closedByDaemon && this.socket.readyState === OPEN)
+      this.socket.send(encoder.encode(text))
   }
 
   /** Tell the shell the terminal's new size. */
   resize(rows: number, cols: number): void {
-    if (this.socket.readyState === OPEN) this.socket.send(JSON.stringify({ type: 'resize', rows, cols }))
+    if (!this.closedByPage && !this.closedByDaemon && this.socket.readyState === OPEN)
+      this.socket.send(JSON.stringify({ type: 'resize', rows, cols }))
   }
 
   /** Leave the shell running and disconnect, e.g. when the page goes away. */

@@ -64,6 +64,12 @@ class ProjectRequest(BaseModel):
     require_review: bool = False
 
 
+class ArchiveRequest(BaseModel):
+    """The terminals the caller saw before deciding to archive."""
+
+    terminal_ids: set[str]
+
+
 class TaskRequest(BaseModel):
     """Open a task."""
 
@@ -221,11 +227,20 @@ def create_app(
         return await task_detail(task_id)
 
     @api.post("/tasks/{task_id}/archive")
-    async def archive_task(task_id: int) -> dict[str, Any]:
+    async def archive_task(task_id: int, request: ArchiveRequest | None = None) -> dict[str, Any]:
         """End all terminals after the runner accepts archive, before removing the worktree."""
-        await asyncio.shield(
-            runner.archive(task_id, before_remove=lambda: shell_manager.close_task(task_id))
-        )
+
+        async def before_remove() -> None:
+            # Starts also hold the runner lock. Refuse a stale confirmation from another window.
+            if request is not None:
+                actual = {t.id for t in shell_manager.terminals(task_id)}
+                if actual != request.terminal_ids:
+                    raise TerminalUnavailableError(
+                        "Terminals changed. Review them and archive again."
+                    )
+            await shell_manager.close_task(task_id)
+
+        await asyncio.shield(runner.archive(task_id, before_remove=before_remove))
         return await task_detail(task_id)
 
     @api.get("/tasks/{task_id}/diff")
@@ -308,21 +323,23 @@ def create_app(
         await db.get_task(conn, task_id)
         return [terminal.describe() for terminal in shell_manager.terminals(task_id)]
 
-    async def start_terminal(task_id: int, terminal_id: str | None) -> dict[str, str | bool]:
+    async def start_terminal(
+        task_id: int, terminal_id: str | None, prefer_default: bool = False
+    ) -> dict[str, str | bool]:
         async with runner.worktree_access(task_id):
             cwd = await shell_directory(task_id)
             if cwd is None:
                 raise TerminalUnavailableError("this task has no available worktree")
             if terminal_id is None:
-                terminal = await shell_manager.create(task_id, cwd)
+                terminal = await shell_manager.create(task_id, cwd, prefer_default=prefer_default)
             else:
                 terminal = await shell_manager.restart(task_id, terminal_id, cwd)
             return terminal.describe()
 
     @api.post("/tasks/{task_id}/terminals", dependencies=[Depends(require_board)], status_code=201)
-    async def create_terminal(task_id: int) -> dict[str, str | bool]:
+    async def create_terminal(task_id: int, prefer_default: bool = False) -> dict[str, str | bool]:
         """Explicitly start another terminal in the task worktree."""
-        return await asyncio.shield(start_terminal(task_id, None))
+        return await asyncio.shield(start_terminal(task_id, None, prefer_default))
 
     @api.post(
         "/tasks/{task_id}/terminals/{terminal_id}/restart", dependencies=[Depends(require_board)]

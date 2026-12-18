@@ -4,7 +4,7 @@
 
 ## 已實作的本機預覽
 
-任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。多 Terminal、Agent Terminal 和以下原型的檔案版本瀏覽仍在規劃中。
+任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。任務 30 已接上多 Terminal。Agent Terminal 和以下原型的檔案版本瀏覽仍在規劃中。
 
 ### 任務 28 的成果來源與隔離
 
@@ -66,7 +66,7 @@ Markdown 沿用 Chat 的 React 元件與連結規則。HTML、JSON、CSV 和文�
 
 ## 多 Terminal 的行為
 
-任務 29 先實作[後端介面](../guide/http-api.md#task-terminals)。預設入口沿用原有自動建立行為，另提供七個額外名額。每個 Terminal 最多保留 256 KiB 最近輸出，合計最多 2 MiB，這只計算歷史輸出，不含程序與連線佇列。已退出仍占名額，刪除後釋放。封存資格檢查被拒時全數保留，通過後先結束程序再操作 Git，之後若 Git 失敗無法復原已結束的程序。分頁、分割和封存提示留給下一個任務。
+任務 29 先實作[後端介面](../guide/http-api.md#task-terminals)。預設入口沿用原有自動建立行為，另提供七個額外名額。每個 Terminal 最多保留 256 KiB 最近輸出，合計最多 2 MiB，這只計算歷史輸出，不含程序與連線佇列。已退出仍占名額，刪除後釋放。封存資格檢查被拒時全數保留，通過後先結束程序再操作 Git，之後若 Git 失敗無法復原已結束的程序。任務 30 提供分頁、雙窗格與封存提示。布局只保留到離開任務為止。
 
 一個任務對應一個 worktree，可以開多個獨立的 shell。分頁與分割窗格決定怎麼看這些 shell。每個 shell 各有自己的工作目錄、環境變數、前景程序與輸出。同一任務裡的檔案仍然共用。
 
