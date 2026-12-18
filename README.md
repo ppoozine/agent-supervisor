@@ -28,6 +28,10 @@ to the diff and a shell in the task's worktree.
 > permission policy is not a security boundary. Read the [trust model](docs/guide/trust-model.md)
 > before you point it at anything important.
 
+**Desktop preview for Apple Silicon Macs** — [Build the local app](docs/guide/usage.md#mac-desktop-preview)
+and open `Agent Supervisor.app` from Finder. It includes Python and the React board. The current
+release packages still use the CLI.
+
 ## Requirements
 
 - macOS or Linux. Windows is not supported; use WSL.
@@ -117,7 +121,7 @@ message to continue them after the next `agsv serve`.
 Other tools also run coding agents in parallel, for example Agent Orchestrator, Conductor, Vibe
 Kanban, and Claude Squad. Agent Orchestrator already does the same core loop (a worktree per task,
 CI failures and review comments sent back to the agent, several agents) and has more features than
-this project, such as a desktop app, merging from the app, and a lead agent that splits up work. If
+this project, such as merging from the app and a lead agent that splits up work. If
 you want the most features, look at those first.
 
 What this project focuses on instead:

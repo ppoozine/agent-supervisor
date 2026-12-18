@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Agent Supervisor</title>
+<style>
+@layer base {
+  :root { color-scheme:light; --bg:#fbfbfc; --text:#16181d; --muted:#5f6672; --accent:#4b4fc9; }
+  @media (prefers-color-scheme:dark) {
+    :root { color-scheme:dark; --bg:#0f1115; --text:#e6e8ec; --muted:#9399a5; --accent:#8b8ef0; }
+  }
+  body { display:grid; place-content:center; height:100vh; margin:0; text-align:center;
+    font:14px system-ui; color:var(--text); background:var(--bg); }
+  h1 { font-size:23px; margin:16px 0 6px; font-weight:600; letter-spacing:-.6px; }
+  p { margin:0; color:var(--muted); }
+  svg { margin:auto; color:var(--accent); }
+}
+</style>
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M3 7l9-5 9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5"/>
+</svg>
+<h1>Agent Supervisor</h1>
+<p>Connecting to your local workspace…</p>
+</html>

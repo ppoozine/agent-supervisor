@@ -3,6 +3,39 @@
 This page explains what you see on the board, what the config file controls, and every limit that
 stops the agents. For installing and the first task, see the [README](../../README.md).
 
+## Mac desktop preview
+
+On an Apple Silicon Mac, install the Xcode Command Line Tools, stable Rust with Cargo, uv,
+Node.js 22 and npm. From a checkout of this branch, run the following once to build the app.
+
+```sh
+(cd web && npm ci)
+bash tools/desktop/build-macos.sh
+```
+
+Double-click **Agent Supervisor.app** in `dist/`. The local build is ad hoc signed for testing on
+the build machine. It has no Apple notarization or automatic updates. Quit the app before rebuilding
+because the build replaces that copy. The app includes Python, the two built-in adapters, and the
+current board with one shell per task. The workspace mockups are separate design previews.
+
+- **First launch.** The app reads `~/.agent-supervisor/config.toml` and uses the same database,
+  worktrees, recovery and automatic polling as `agsv serve`. Existing tasks may resume automatic
+  processing. To start fresh, configure an absolute `data_dir` and an unused `api_port` before launch.
+  Relative paths are resolved from your home directory. Open Settings to check agent and GitHub
+  availability. Git, gh, account sign-in and any external Codex CLI are still your responsibility.
+- **Finder environment.** The app keeps absolute PATH entries and adds Homebrew, `/usr/local/bin`,
+  `~/.local/bin` and the bin directory of a single nvm Node installation. It does not read shell
+  startup scripts. If you rely on custom paths, environment variables or external adapters, start a
+  matching `agsv serve` in that environment first. The app does not install third-party adapters.
+- **Existing service.** An “Existing service” title means the window is attached to a daemon you
+  started separately. Closing the app leaves that daemon running. The app checks the configured
+  port, lock owner, listening process and board entry page before connecting. If the port is occupied
+  or the board differs, check the config and service version, then choose Retry. It never kills the
+  conflicting process. Restart the app if an external daemon goes away.
+- **App-owned service.** Closing the window or quitting asks for confirmation. Keep Running cancels
+  the request. Quit ends task shells and interrupts active runs, including work visible in a browser
+  connected to this daemon. The app waits for graceful shutdown. Uncommitted work stays on disk.
+
 ## Tasks, runs, and the event log
 
 - A **task** is one piece of work: one branch, one worktree, at most one pull request, and one
