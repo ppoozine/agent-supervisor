@@ -216,7 +216,7 @@ async def test_task_usage_is_incomplete_when_a_finished_run_has_unknown_usage(
     assert usage.is_complete is False
 
 
-async def test_budget_usage_counts_from_the_latest_run_a_person_started(
+async def test_usage_includes_runs_before_and_after_a_user_message(
     conn: aiosqlite.Connection,
 ) -> None:
     task, initial = await make_task(conn)
@@ -229,12 +229,9 @@ async def test_budget_usage_counts_from_the_latest_run_a_person_started(
         run = await db.create_run(conn, task.id, trigger, "x", source_head_sha="sha")
         await db.finish_run(conn, run.id, ExitStatus.SUCCESS, tokens_in=10, cost_usd=cost)
 
-    budget = await db.get_budget_usage(conn, task.id)
-
-    # Only the message and the fix after it count; the whole task's usage is unchanged.
-    assert budget.cost_usd == pytest.approx(0.5)
-    assert budget.tokens == 20
-    assert (await db.get_task_usage(conn, task.id)).cost_usd == pytest.approx(1.6)
+    usage = await db.get_task_usage(conn, task.id)
+    assert usage.cost_usd == pytest.approx(1.6)
+    assert usage.tokens == 40
 
 
 async def test_last_usage_raw_returns_latest_recorded_usage(conn: aiosqlite.Connection) -> None:

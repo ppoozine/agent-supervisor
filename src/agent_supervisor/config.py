@@ -5,6 +5,7 @@ All numeric defaults are provisional; see the "not yet decided" section of
 """
 
 import tomllib
+import warnings
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
@@ -32,8 +33,6 @@ class Config:
     """Runtime settings."""
 
     data_dir: Path = DEFAULT_DATA_DIR
-    task_cost_limit_usd: float = 5.0
-    task_token_limit: int = 20_000_000
     max_turns_per_run: int = 50
     run_timeout_seconds: float = 1800.0
     poll_interval_seconds: float = 30.0
@@ -72,6 +71,15 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     with path.open("rb") as file:
         raw = tomllib.load(file)
 
+    removed = {"task_cost_limit_usd", "task_token_limit"}.intersection(raw)
+    if removed:
+        warnings.warn(
+            f"Ignoring removed settings: {', '.join(sorted(removed))}. "
+            "Cost and token usage are no longer capped. Remove these keys from config.toml.",
+            stacklevel=2,
+        )
+        for key in removed:
+            del raw[key]
     permission_raw = raw.pop("permission", {})
     known = {item.name for item in fields(Config)} - {"permission"}
     unknown = set(raw) - known

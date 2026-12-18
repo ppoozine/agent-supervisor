@@ -4,7 +4,7 @@
 
 階段 5 新介面的需求。視覺方向是 **A · Calm**（決策第 186 筆）：安靜、密度適中、只有一個強調色。任務 22 已經把底層做好（tokens、Preflight、深淺主題、分割面板，PR #43）；任務 23 由 Claude Code 透過 agsv 把所有畫面調成這份文件的樣子，任務 24 做 Shell。
 
-靜態草稿在 `mockups/`（任務 24b 的打磨在草稿之後，細節以這份文件為準）：每個畫面一個 HTML（直接用瀏覽器打開）與一張截圖（PNG）。HTML 是數值的依據（顏色、間距、字級照抄即可），PNG 方便快速瀏覽與實作後比對。草稿用假資料，字型從 Google Fonts 載入；草稿和這份文件不一致時以這份為準。
+靜態草稿在 `mockups/`（任務 24b 的打磨在草稿之後，細節以這份文件為準）：每個畫面一個 HTML（直接用瀏覽器打開）與一張截圖（PNG）。HTML 是數值的依據（顏色、間距、字級照抄即可），PNG 方便快速瀏覽與實作後比對。設定頁草稿仍顯示已移除的費用與 token 上限（決策第 201 筆）。草稿用假資料，字型從 Google Fonts 載入；草稿和這份文件不一致時以這份為準。
 
 | 草稿 | 畫面 |
 | --- | --- |
@@ -250,7 +250,7 @@ PR 還開著時出現，說明封存不會關掉 PR、不能取消封存（沿�
 | **GitHub** | `gh` 一列，規則同 Agents（例如沒登入時顯示 `gh auth login`） | `GET /api/setup` 的 `github` |
 | **Projects** | 表格：Name、Local path、GitHub、Requires review、Tasks（進行中與已封存的數量）；右上角「Add project」 | `GET /api/projects`（`name`、`repo_path`、`github_repo`、`require_review`）與卡片 |
 | **Usage** | 三個數字：Cost（只算會回報費用的 agent）、Tokens in、Tokens out，涵蓋所有任務（含已封存）；有不回報費用的 agent 時加一行說明 | `GET /api/usage`（已經有，之前畫面沒用到） |
-| **Limits and permissions** | 兩欄的清單：每個任務的費用與 token 上限、每次 run 的輪數與時間上限、自動修復與留言的次數上限（後面標淡色的「fixed」：它們是程式裡的常數，不是設定）、輪詢間隔、通知、sandbox、網路、允許的工具、禁止的指令。下面說明「To change these, create or edit {實際讀的設定檔路徑} and restart agsv serve.」（預設的設定檔常常還不存在，所以寫 create or edit） | `GET /api/config`（任務 23b，決策第 189、194 筆）；讀取失敗時只在這一區顯示錯誤 |
+| **Limits and permissions** | 兩欄的清單：每次 run 的輪數與時間上限、自動修復與留言的次數上限（後面標淡色的「fixed」：它們是程式裡的常數，不是設定）、輪詢間隔、通知、sandbox、網路、允許的工具、禁止的指令。下面說明「To change these, create or edit {實際讀的設定檔路徑} and restart agsv serve.」（預設的設定檔常常還不存在，所以寫 create or edit） | `GET /api/config`（任務 23b，決策第 189、194 筆）；讀取失敗時只在這一區顯示錯誤 |
 
 ## 空白、載入中、錯誤
 

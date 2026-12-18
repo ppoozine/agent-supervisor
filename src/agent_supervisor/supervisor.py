@@ -11,7 +11,7 @@ from functools import partial
 
 import aiosqlite
 
-from agent_supervisor import db, status
+from agent_supervisor import db
 from agent_supervisor.adapters.base import AgentAdapter
 from agent_supervisor.config import Config
 from agent_supervisor.dispatcher import Dispatcher
@@ -33,7 +33,6 @@ class Supervisor:
     runner: Runner
     poller: Poller
     dispatcher: Dispatcher
-    limits: status.Limits
     readiness: ReadinessChecker
 
     def reports_cost(self, agent_type: str) -> bool:
@@ -116,14 +115,12 @@ def build_supervisor(
             None if processes is None else partial(finish_leftover_run, conn, processes=processes)
         ),
     )
-    limits = status.Limits(config.task_cost_limit_usd, config.task_token_limit)
     return Supervisor(
         config=config,
         conn=conn,
         adapters=adapters,
         runner=runner,
         poller=Poller(conn, github, stop_run=runner.stop_if_running),
-        dispatcher=Dispatcher(conn, runner, limits),
-        limits=limits,
+        dispatcher=Dispatcher(conn, runner),
         readiness=ReadinessChecker(adapters, github),
     )

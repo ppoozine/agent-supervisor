@@ -305,7 +305,7 @@ flowchart TD
 
 ## 7. 自動修復條件
 
-九項全部成立，Dispatcher 才會自動開一個修復的 run。`status.py` 與 Dispatcher 共用同一個函式。
+八項全部成立，Dispatcher 才會自動開一個修復的 run。`status.py` 與 Dispatcher 共用同一個函式。
 
 ```mermaid
 flowchart TD
@@ -315,9 +315,7 @@ flowchart TD
     c2 -->|"否"| no
     c2 -->|"是"| c3{"修復次數小於 3？"}
     c3 -->|"否"| no
-    c3 -->|"是"| c4{"花費與 token 的<br/>剩餘預算都大於零？"}
-    c4 -->|"否"| no
-    c4 -->|"是"| c5{"沒有 run 正在執行？"}
+    c3 -->|"是"| c5{"沒有 run 正在執行？"}
     c5 -->|"否"| no
     c5 -->|"是"| c6{"PR 開著且任務未封存？"}
     c6 -->|"否"| no
@@ -406,20 +404,19 @@ sequenceDiagram
         Note over P: 卡片到 Ready to merge 或 In review
     else CI 又失敗且還能再修
         Note over P: 回到最上面，再修一次
-    else 已修 3 次、超過預算、或沒有產生新 commit
+    else 已修 3 次或沒有產生新 commit
         Note over P: 卡片到 Needs you
     end
 ```
 
-防止無限迴圈的五道防線：
+防止無限迴圈的四道防線：
 
 ```mermaid
 flowchart LR
     loop_start(["CI 失敗"]) --> g1["同一個 commit<br/>只餵回一次"]
     g1 --> g2["自動修復<br/>最多 3 次"]
-    g2 --> g3["任務花費與 token<br/>有上限"]
-    g3 --> run["開始一次 run"]
-    run --> g4["單次 run 的<br/>輪數與花費上限<br/>adapter 負責"]
+    g2 --> run["開始一次 run"]
+    run --> g4["單次 run 的<br/>輪數上限<br/>adapter 負責"]
     run --> g5["單次 run 的<br/>執行時間上限<br/>Runner 負責"]
 ```
 
@@ -450,7 +447,7 @@ stateDiagram-v2
     Running --> stopped: Stop
     Finalizing --> stopped: Stop
 
-    Running --> limit_reached: 輪數或花費到頂
+    Running --> limit_reached: 輪數到頂
     Preparing --> limit_reached: 執行時間到頂
     Running --> limit_reached: 執行時間到頂
     Finalizing --> limit_reached: 執行時間到頂

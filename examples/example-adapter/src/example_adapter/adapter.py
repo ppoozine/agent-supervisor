@@ -40,8 +40,7 @@ class ExampleAdapter:
     capabilities = AdapterCapabilities(
         # The agent keeps its own session state and accepts `--resume`.
         can_resume_session=True,
-        # It has no options for limits, so none can be enforced while it runs; the Runner's run
-        # time limit and the task's token limit still apply.
+        # The agent has no turn limit. The Runner enforces the timeout.
         can_limit_turns=False,
         can_limit_budget=False,
         # Its actions cannot be approved one by one, and it cannot be kept off the network.

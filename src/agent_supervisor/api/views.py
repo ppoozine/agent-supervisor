@@ -111,8 +111,6 @@ def config_view(config: Config, config_path: Path) -> dict[str, Any]:
     return {
         "config_path": str(config_path),
         "limits": {
-            "task_cost_limit_usd": config.task_cost_limit_usd,
-            "task_token_limit": config.task_token_limit,
             "max_turns_per_run": config.max_turns_per_run,
             "run_timeout_seconds": config.run_timeout_seconds,
             "max_ci_fix_attempts": status.MAX_CI_FIX_ATTEMPTS,

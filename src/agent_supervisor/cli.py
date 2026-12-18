@@ -461,9 +461,8 @@ async def _list(config: Config) -> int:
     conn = await db.connect(config.db_path)
     try:
         await db.init_schema(conn)
-        limits = status.Limits(config.task_cost_limit_usd, config.task_token_limit)
         for snapshot in await db.list_snapshots(conn):
-            print(_format_snapshot(snapshot, status.board_status(snapshot, limits)))
+            print(_format_snapshot(snapshot, status.board_status(snapshot)))
         return EXIT_OK
     finally:
         await conn.close()

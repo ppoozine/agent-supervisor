@@ -117,7 +117,8 @@ own subscription this way is acceptable is your call; the documentation does not
 - **Edited comments are not sent again.** Comments that were already on a pull request when the
   supervisor first saw it are sent.
 - **Cancelling a CI run on GitHub counts as a failure** and uses one of the three automatic fixes.
-- **Codex tasks show no cost**, and only the token budget and the time limit stop them.
+- **Spending and tokens are uncapped.** Automatic runs can incur charges. Codex reports tokens
+  only. The supervisor enforces the run timeout and the automatic attempt limits for all agents.
 - **After the daemon crashes**, the next start stops the agent processes left behind, but does not
   check that every process they started is gone.
 

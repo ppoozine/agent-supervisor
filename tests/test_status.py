@@ -9,14 +9,11 @@ from agent_supervisor.enums import ExitStatus, RunTrigger
 from agent_supervisor.status import (
     BoardStatus,
     Column,
-    Limits,
     board_status,
     can_address_feedback,
     can_auto_fix,
     can_resolve_conflict,
 )
-
-LIMITS = Limits(cost_usd=5.0, tokens=1000)
 
 
 def snapshot(
@@ -81,7 +78,6 @@ def snapshot(
         require_review=require_review,
         last_run=run,
         usage=usage,
-        budget=usage,
         pending_feedback=pending_feedback,
     )
 
@@ -92,7 +88,7 @@ def failing(**overrides: Any) -> db.TaskSnapshot:
 
 
 def test_task_with_a_failed_ci_on_a_new_commit_can_be_fixed() -> None:
-    assert can_auto_fix(failing(), LIMITS)
+    assert can_auto_fix(failing())
 
 
 @pytest.mark.parametrize(
@@ -104,27 +100,25 @@ def test_task_with_a_failed_ci_on_a_new_commit_can_be_fixed() -> None:
         pytest.param({"last_handled_head_sha": "sha-2"}, id="2-commit-already-handled"),
         pytest.param({"head_sha": None}, id="2-no-commit-known"),
         pytest.param({"ci_fix_attempts": 3}, id="3-fix-attempts-used-up"),
-        pytest.param({"cost_usd": 5.0}, id="4-cost-limit-reached"),
-        pytest.param({"tokens": 1000}, id="4-token-limit-reached"),
-        pytest.param({"exit_status": None}, id="5-run-in-progress"),
-        pytest.param({"pr_state": "merged"}, id="6-pr-merged"),
-        pytest.param({"pr_state": "closed"}, id="6-pr-closed"),
-        pytest.param({"archived_at": "t"}, id="6-archived"),
-        pytest.param({"exit_status": ExitStatus.STOPPED}, id="7-last-run-stopped"),
-        pytest.param({"exit_status": ExitStatus.ERROR}, id="7-last-run-error"),
-        pytest.param({"exit_status": ExitStatus.LIMIT_REACHED}, id="7-last-run-hit-limit"),
-        pytest.param({"exit_status": ExitStatus.INTERRUPTED}, id="7-last-run-interrupted"),
-        pytest.param({"review_state": "changes_requested"}, id="8-changes-requested"),
-        pytest.param({"pending_feedback": 1}, id="8-comments-waiting"),
-        pytest.param({"merge_state": "conflicting"}, id="9-merge-conflict"),
+        pytest.param({"exit_status": None}, id="4-run-in-progress"),
+        pytest.param({"pr_state": "merged"}, id="5-pr-merged"),
+        pytest.param({"pr_state": "closed"}, id="5-pr-closed"),
+        pytest.param({"archived_at": "t"}, id="5-archived"),
+        pytest.param({"exit_status": ExitStatus.STOPPED}, id="6-last-run-stopped"),
+        pytest.param({"exit_status": ExitStatus.ERROR}, id="6-last-run-error"),
+        pytest.param({"exit_status": ExitStatus.LIMIT_REACHED}, id="6-last-run-hit-limit"),
+        pytest.param({"exit_status": ExitStatus.INTERRUPTED}, id="6-last-run-interrupted"),
+        pytest.param({"review_state": "changes_requested"}, id="7-changes-requested"),
+        pytest.param({"pending_feedback": 1}, id="7-comments-waiting"),
+        pytest.param({"merge_state": "conflicting"}, id="8-merge-conflict"),
     ],
 )
 def test_each_broken_condition_blocks_auto_fix(overrides: dict[str, Any]) -> None:
-    assert not can_auto_fix(failing(**overrides), LIMITS)
+    assert not can_auto_fix(failing(**overrides))
 
 
 def test_two_fix_attempts_still_allow_a_third() -> None:
-    assert can_auto_fix(failing(ci_fix_attempts=2), LIMITS)
+    assert can_auto_fix(failing(ci_fix_attempts=2))
 
 
 @pytest.mark.parametrize(
@@ -197,15 +191,6 @@ def test_two_fix_attempts_still_allow_a_third() -> None:
             id="fix-made-no-new-commit",
         ),
         pytest.param(
-            {"ci_state": "failed", "cost_usd": 9.0}, Column.NEEDS_YOU, "Over budget", id="over-cost"
-        ),
-        pytest.param(
-            {"ci_state": "failed", "tokens": 5000},
-            Column.NEEDS_YOU,
-            "Over budget",
-            id="over-tokens",
-        ),
-        pytest.param(
             {"review_state": "changes_requested"},
             Column.NEEDS_YOU,
             "Changes requested",
@@ -230,7 +215,7 @@ def test_two_fix_attempts_still_allow_a_third() -> None:
 def test_board_status_for_each_row_of_the_spec(
     overrides: dict[str, Any], column: Column, label: str
 ) -> None:
-    assert board_status(snapshot(**overrides), LIMITS) == BoardStatus(column, label)
+    assert board_status(snapshot(**overrides)) == BoardStatus(column, label)
 
 
 @pytest.mark.parametrize(
@@ -289,12 +274,12 @@ def test_board_status_for_each_row_of_the_spec(
             "Ready",
             id="third-fix-turned-ci-green",
         ),
-        pytest.param({"cost_usd": 9.0}, Column.READY_TO_MERGE, "Ready", id="over-budget-but-green"),
+        pytest.param({"cost_usd": 9.0}, Column.READY_TO_MERGE, "Ready", id="high-usage-but-green"),
         pytest.param(
             {"cost_usd": 9.0, "ci_state": "pending"},
             Column.IN_REVIEW,
             "CI running",
-            id="over-budget-ci-running",
+            id="high-usage-ci-running",
         ),
         # Approval cannot override a failed CI
         pytest.param(
@@ -308,11 +293,11 @@ def test_board_status_for_each_row_of_the_spec(
 def test_board_status_priorities_and_combinations(
     overrides: dict[str, Any], column: Column, label: str
 ) -> None:
-    assert board_status(snapshot(**overrides), LIMITS) == BoardStatus(column, label)
+    assert board_status(snapshot(**overrides)) == BoardStatus(column, label)
 
 
 def test_task_with_waiting_comments_can_have_them_addressed() -> None:
-    assert can_address_feedback(snapshot(pending_feedback=2), LIMITS)
+    assert can_address_feedback(snapshot(pending_feedback=2))
 
 
 @pytest.mark.parametrize(
@@ -320,8 +305,6 @@ def test_task_with_waiting_comments_can_have_them_addressed() -> None:
     [
         pytest.param({"pending_feedback": 0}, id="no-comments-waiting"),
         pytest.param({"feedback_attempts": 5}, id="attempts-used-up"),
-        pytest.param({"cost_usd": 5.0}, id="cost-limit-reached"),
-        pytest.param({"tokens": 1000}, id="token-limit-reached"),
         pytest.param({"exit_status": None}, id="run-in-progress"),
         pytest.param({"pr_state": "merged"}, id="pr-merged"),
         pytest.param({"archived_at": "t"}, id="archived"),
@@ -330,7 +313,7 @@ def test_task_with_waiting_comments_can_have_them_addressed() -> None:
     ],
 )
 def test_each_broken_condition_blocks_addressing_feedback(overrides: dict[str, Any]) -> None:
-    assert not can_address_feedback(snapshot(**{"pending_feedback": 1, **overrides}), LIMITS)
+    assert not can_address_feedback(snapshot(**{"pending_feedback": 1, **overrides}))
 
 
 @pytest.mark.parametrize(
@@ -357,12 +340,6 @@ def test_each_broken_condition_blocks_addressing_feedback(overrides: dict[str, A
             id="attempts-used-up",
         ),
         pytest.param(
-            {"pending_feedback": 1, "cost_usd": 5.0},
-            Column.NEEDS_YOU,
-            "Changes requested",
-            id="over-budget",
-        ),
-        pytest.param(
             {"pending_feedback": 1, "exit_status": ExitStatus.STOPPED},
             Column.NEEDS_YOU,
             "Stopped",
@@ -387,13 +364,13 @@ def test_each_broken_condition_blocks_addressing_feedback(overrides: dict[str, A
 def test_board_status_with_review_feedback(
     overrides: dict[str, Any], column: Column, label: str
 ) -> None:
-    assert board_status(snapshot(**overrides), LIMITS) == BoardStatus(column, label)
+    assert board_status(snapshot(**overrides)) == BoardStatus(column, label)
 
 
 def test_failed_ci_is_fixed_again_once_the_requested_changes_were_addressed() -> None:
     addressed = failing(review_state="changes_requested", last_handled_feedback_event_id=9)
 
-    assert can_auto_fix(addressed, LIMITS)
+    assert can_auto_fix(addressed)
 
 
 def conflicting(**overrides: Any) -> db.TaskSnapshot:
@@ -402,7 +379,7 @@ def conflicting(**overrides: Any) -> db.TaskSnapshot:
 
 
 def test_task_with_a_conflict_on_a_new_commit_can_have_it_resolved() -> None:
-    assert can_resolve_conflict(conflicting(), LIMITS)
+    assert can_resolve_conflict(conflicting())
 
 
 @pytest.mark.parametrize(
@@ -413,7 +390,6 @@ def test_task_with_a_conflict_on_a_new_commit_can_have_it_resolved() -> None:
         pytest.param({"last_handled_conflict_head_sha": "sha-2"}, id="commit-already-handled"),
         pytest.param({"head_sha": None}, id="no-commit-known"),
         pytest.param({"ci_fix_attempts": 3}, id="fix-attempts-used-up"),
-        pytest.param({"cost_usd": 5.0}, id="cost-limit-reached"),
         pytest.param({"exit_status": None}, id="run-in-progress"),
         pytest.param({"pr_state": "closed"}, id="pr-closed"),
         pytest.param({"archived_at": "t"}, id="archived"),
@@ -422,11 +398,11 @@ def test_task_with_a_conflict_on_a_new_commit_can_have_it_resolved() -> None:
     ],
 )
 def test_each_broken_condition_blocks_resolving_a_conflict(overrides: dict[str, Any]) -> None:
-    assert not can_resolve_conflict(conflicting(**overrides), LIMITS)
+    assert not can_resolve_conflict(conflicting(**overrides))
 
 
 def test_ci_failure_handled_on_a_commit_does_not_hide_a_conflict_on_it() -> None:
-    assert can_resolve_conflict(conflicting(last_handled_head_sha="sha-2"), LIMITS)
+    assert can_resolve_conflict(conflicting(last_handled_head_sha="sha-2"))
 
 
 @pytest.mark.parametrize(
@@ -481,4 +457,12 @@ def test_ci_failure_handled_on_a_commit_does_not_hide_a_conflict_on_it() -> None
 def test_board_status_with_merge_conflicts(
     overrides: dict[str, Any], column: Column, label: str
 ) -> None:
-    assert board_status(snapshot(**overrides), LIMITS) == BoardStatus(column, label)
+    assert board_status(snapshot(**overrides)) == BoardStatus(column, label)
+
+
+def test_usage_does_not_block_automatic_work() -> None:
+    usage = {"cost_usd": 500.0, "tokens": 100_000_000}
+    assert can_auto_fix(failing(**usage))
+    assert can_address_feedback(snapshot(pending_feedback=1, **usage))
+    assert can_resolve_conflict(conflicting(**usage))
+    assert board_status(failing(**usage)) == BoardStatus(Column.WORKING, "Fixing CI")

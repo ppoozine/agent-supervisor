@@ -89,13 +89,12 @@ serve`. The automatic fix and comment round limits are marked *fixed*: they are 
 | --- | --- | --- |
 | Agent error | The run failed: the agent crashed, could not start, or a git or GitHub step after it failed. The task's events say which. | Fix the cause, then send a message to continue. |
 | Stopped | You pressed Stop. | Send a message to continue, or archive. |
-| Limit reached | The run hit its turn, budget, or time limit. | Send a message to continue with a fresh budget. |
+| Limit reached | The run hit its turn or time limit. | Send a message to continue. |
 | Interrupted | The daemon stopped or crashed during the run. | Send a message to continue. |
 | No changes | The agent finished without changing anything, so there is no pull request. | Send a message, or archive. |
-| Changes requested | PR comments are waiting but will not be sent automatically: the 5 automatic rounds are used up, or the budget is. Also shown when a reviewer requested changes without a comment that could be sent. | Send a message. |
-| Merge conflict | The conflict will not be resolved automatically: the 3 attempts are used up, the budget is, or the agent already tried on this commit without fixing it. | Send a message, or resolve it yourself. |
+| Changes requested | PR comments are waiting but will not be sent automatically: the 5 automatic rounds are used up. Also shown when a reviewer requested changes without a comment that could be sent. | Send a message. |
+| Merge conflict | The conflict will not be resolved automatically: the 3 attempts are used up or the agent already tried on this commit without fixing it. | Send a message, or resolve it yourself. |
 | CI failed | CI failed and will not be fixed automatically: the 3 attempts are used up, or the agent already tried on this commit without producing a new one. | Send a message, or fix it yourself. |
-| Over budget | CI failed and the task has used its cost or token budget. | Send a message; it starts a new budget. |
 
 The first four labels describe how the last run ended and take precedence: while the last run did
 not end normally, the card shows one of them whatever else is pending, and nothing runs
@@ -165,9 +164,8 @@ The header shows the automatic rounds used since you last stepped in, against th
 ### Sending a message, Stop, and Archive
 
 - **Message** (on the task's page): starts a new run in the same session with your text. It is how
-  you continue after anything in **Needs you**. A message is never refused because of the budget:
-  it resets the automatic attempt counters and starts a new budget. It is refused while a run is
-  active, after archiving, and once the pull request is merged or closed.
+  you continue after anything in **Needs you**. Sending a message resets the automatic attempt
+  counters. It is refused while a run is active, after archiving, and once the pull request is merged or closed.
   Press **Cmd+Enter** (or **Ctrl+Enter**) to send; Enter alone adds a new line. The same shortcut
   starts a task from the **New task** form's description. While a run is active you can type a
   draft, but Send stays disabled until the run ends; press Stop first to send at once.
@@ -195,32 +193,26 @@ from the board or the CLI resets the counters.
 
 ## Limits
 
-Every automatic loop is bounded, and the bounds are enforced by the supervisor, not left to the
-agent.
+The supervisor limits automatic attempts and run time. Agents that support turn limits enforce them.
 
 | Limit | Default | Where it is set | When it is reached |
 | --- | --- | --- | --- |
 | Automatic CI fixes and conflict resolutions | 3 per task, shared | Fixed | No more automatic runs; the card goes to Needs you. |
 | Automatic rounds of PR comments | 5 per task | Fixed | Same. |
-| Cost per task | $5.00 | `task_cost_limit_usd` | No more automatic runs; an active run is stopped by the agent if it can (see below). |
-| Tokens per task | 20,000,000 | `task_token_limit` | Same. |
 | Turns per run | 50 | `max_turns_per_run` | The run ends as Limit reached. |
 | Time per run | 30 minutes | `run_timeout_seconds` | The supervisor stops the run; Limit reached. |
 
 - A commit's CI failure, a commit's conflict, and a comment are each handled once, no matter how
   often they are seen.
-- Cost and tokens count from the latest time you stepped in (opening the task or sending a message),
-  not over the task's whole life. The card still shows the task's total.
-- The counters reset only when you send a message. After Stop, an error, an interruption, or a limit,
+- Cost and token totals cover the whole task. They never stop a run or block a retry.
+- The attempt counters reset only when you send a message. After Stop, an error, an interruption, or a limit,
   nothing restarts automatically until you send one and that run ends normally.
 - Limits only decide whether to keep retrying. They never block a result: if the third fix makes CI
-  pass, the card goes to Ready to merge as usual, even over budget.
+  pass, the card goes to Ready to merge as usual.
 - Cost is the agent's own estimate from list prices, not your bill. With a subscription it is only a
   measure of relative use.
-- Codex does not report cost, so the cost limit does not apply to Codex tasks; the token limit does.
-  Cards show tokens only.
-- The turn and in-run budget limits are enforced by the agent when it can (Claude Code can; Codex
-  cannot, so for Codex only the time limit stops a run early). The time limit always works.
+- Codex cards show only tokens because Codex does not report cost.
+- Claude Code enforces the turn limit. The supervisor enforces the time limit for all agents.
 
 ## The config file
 
@@ -228,13 +220,12 @@ The daemon reads `~/.agent-supervisor/config.toml` if it exists; every key is op
 file with `agsv --config <path> serve`. Unknown keys are an error, so a typo does not go unnoticed.
 Restart the daemon after editing it.
 
+**Upgrading from 0.4.0** — Remove `task_cost_limit_usd` and `task_token_limit` from your file.
+The daemon warns and ignores these keys. Automatic runs can now continue past either former limit.
+
 ```toml
 # Where the database, worktrees, and lock file go.
 data_dir = "~/.agent-supervisor"
-
-# Budget per task, counted from the latest time you stepped in.
-task_cost_limit_usd = 5.0
-task_token_limit = 20_000_000
 
 # Limits per run.
 max_turns_per_run = 50

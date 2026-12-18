@@ -111,10 +111,7 @@ class Runner:
         return run
 
     async def send_message(self, task_id: int, text: str) -> db.Run:
-        """Send a follow-up instruction to the same session of an existing task as a new run.
-
-        Never refused for the task's cost or token limit: a message starts a new budget.
-        """
+        """Send a follow-up instruction to the same session of an existing task."""
         async with self._lock_for(task_id):
             task = await db.get_task(self._conn, task_id)
             run = await db.create_run(self._conn, task_id, RunTrigger.USER_MESSAGE, text)
@@ -129,13 +126,12 @@ class Runner:
         The failed CI log is fetched in the prepare stage, when the run already exists and can be
         stopped.
         """
-        limits = status.Limits(self._config.task_cost_limit_usd, self._config.task_token_limit)
         async with self._lock_for(task_id):
             run = await db.create_ci_failure_run(
                 self._conn,
                 task_id,
                 "CI failed; the failure log is fetched before the agent starts.",
-                condition=lambda snapshot: status.can_auto_fix(snapshot, limits),
+                condition=status.can_auto_fix,
             )
             if run is None:
                 return None
@@ -147,14 +143,13 @@ class Runner:
 
         The merge starts in the prepare stage, when the run already exists and can be stopped.
         """
-        limits = status.Limits(self._config.task_cost_limit_usd, self._config.task_token_limit)
         async with self._lock_for(task_id):
             run = await db.create_conflict_run(
                 self._conn,
                 task_id,
                 "The pull request conflicts with its base branch;"
                 " the merge is started before the agent runs.",
-                condition=lambda snapshot: status.can_resolve_conflict(snapshot, limits),
+                condition=status.can_resolve_conflict,
             )
             if run is None:
                 return None
@@ -167,7 +162,6 @@ class Runner:
         The PR comments are read in the same transaction that creates the run, so none are missed or
         duplicated.
         """
-        limits = status.Limits(self._config.task_cost_limit_usd, self._config.task_token_limit)
         async with self._lock_for(task_id):
             run = await db.create_feedback_run(
                 self._conn,
@@ -175,7 +169,7 @@ class Runner:
                 build_prompt=lambda events: feedback.build_prompt(
                     [event.payload for event in events]
                 ),
-                condition=lambda snapshot: status.can_address_feedback(snapshot, limits),
+                condition=status.can_address_feedback,
             )
             if run is None:
                 return None
@@ -307,7 +301,7 @@ class Runner:
             cwd=Path(current.worktree_path),
             session_id=current.session_id if capabilities.can_resume_session else None,
             model=current.model,
-            limits=await self._limits_for(task.id, adapter),
+            limits=self._limits_for(adapter),
             policy=self._config.permission,
             previous_usage=await db.get_last_usage_raw(self._conn, task.id),
         )
@@ -321,13 +315,11 @@ class Runner:
             return _Outcome(ExitStatus.ERROR, "agent stream ended without a result")
         return _Outcome(job.result.exit_status, job.result.detail)
 
-    async def _limits_for(self, task_id: int, adapter: AgentAdapter) -> RunLimits:
+    def _limits_for(self, adapter: AgentAdapter) -> RunLimits:
         capabilities = adapter.capabilities
-        usage = await db.get_budget_usage(self._conn, task_id)
-        remaining = max(self._config.task_cost_limit_usd - usage.cost_usd, 0.0)
         return RunLimits(
             max_turns=self._config.max_turns_per_run if capabilities.can_limit_turns else None,
-            max_budget_usd=remaining if capabilities.can_limit_budget else None,
+            max_budget_usd=None,
         )
 
     async def _record(self, task_id: int, run_id: int, event: AgentEvent) -> None:

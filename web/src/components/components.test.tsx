@@ -768,8 +768,6 @@ test('checking again shows the new result and tells the page', async () => {
 const serverConfig: ServerConfig = {
   config_path: '/home/me/.agent-supervisor/config.toml',
   limits: {
-    task_cost_limit_usd: 5,
-    task_token_limit: 20_000_000,
     max_turns_per_run: 50,
     run_timeout_seconds: 1800,
     max_ci_fix_attempts: 3,
@@ -790,9 +788,8 @@ test('the settings page lists the limits in effect and the file to edit', async 
   render(<SettingsPage onChecked={vi.fn()} />)
 
   const limits = await screen.findByLabelText('Limits and permissions')
+  expect(limits.textContent).not.toMatch(/Cost limit per task|Token limit per task/)
   const text = limits.textContent ?? ''
-  expect(text).toContain('Cost limit per task$5.00')
-  expect(text).toContain('Token limit per task20,000,000')
   expect(text).toContain('Time per run30 min')
   expect(text).toContain('Automatic fixes per taskfixed3')
   expect(text).toContain('GitHub pollingevery 30 s')
