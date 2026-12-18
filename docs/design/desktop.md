@@ -4,7 +4,13 @@
 
 ## 已實作的本機預覽
 
-任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。以下的多窗格、Agent Terminal 與 Artifacts 仍是目標體驗。
+任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。多 Terminal、Agent Terminal 和以下原型的檔案版本瀏覽仍在規劃中。
+
+### 任務 28 的成果來源與隔離
+
+核對 `adapters/claude_code.py` 的 TextBlock 與 `adapters/codex.py` 的完成訊息，兩者都會留下 `agent_message`，其中 `kind=message` 有實際回覆文字。Claude 工具輸入與 Codex 的 file change 事件無法一致保證有可重現的成品。這版只索引回覆中完整、標明格式的三反引號區塊，排除思考、計畫與工具紀錄。事件 ID 和區塊位置可定位同一段內容，不宣稱它等同檔案版本。
+
+Markdown 沿用 Chat 的 React 元件與連結規則。HTML、JSON、CSV 和文字只顯示字串，沒有 iframe、腳本、外部資源載入或檔案 API。點連結仍會開啟對應網站。任意檔案預覽需另做下節的隔離驗證。
 
 ## 從啟動到第一個任務
 

@@ -126,7 +126,7 @@ web-app · Codex │ asv/task-27-restyle-the-board ⧉ │ PR #43 │ ✓ CI pas
 
 ### 主區的排法
 
-**分割版**（決策第 182 筆）：左邊是 Chat，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Shell、Events、Runs。視窗寬度小於 1100px 時退回分頁版：Chat、Diff、Shell、Events、Runs 五個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是主要文字色的 2px 底線。
+**分割版**（決策第 182 筆）：左邊是 Chat，右邊是可以拖拉調整寬度的面板，分頁是 Diff、Artifacts、Events、Runs。下方可展開單一 Shell（任務 28）。視窗寬度小於 1100px 時退回分頁版，Chat 與 Shell 也各有一個分頁。預設打開 Chat；右側面板記住上次選的分頁（`localStorage`）。分頁的樣式是文字加底線，選中的是主要文字色的 2px 底線。
 
 ### Chat：對話的時間軸
 
@@ -178,14 +178,14 @@ web-app · Codex │ asv/task-27-restyle-the-board ⧉ │ PR #43 │ ✓ CI pas
 - 每個檔案一張卡片：標題列是路徑（可以收合），內容照 GitHub 的排法（決策第 198 筆）：舊行號、新行號、`+`／`-` 符號、程式碼四欄，行號從 hunk 標頭算出來；hunk 那一行藍底。等寬字 12px、行高 20px，太寬時左右捲動。
 - 顏色用 GitHub 的 Primer 色票（`@primer/primitives` 的 `diffBlob-*`），寫成 `--color-diff-*` token，深淺各一套：新增行 `#dafbe1`／`#2ea04326`、新增行號 `#aceebb`／`#3fb9504d`、刪除行 `#ffebe9`／`#f851491a`、刪除行號 `#ffcecb`／`#f851494d`、hunk 行 `#ddf4ff`／`#388bfd1a`、hunk 行號 `#b6e3ff`／`#0c2d6b`、hunk 與行號文字 `#59636e`／`#9198a1`（淺色／深色）。行內單字層級的反白不做。
 
-### 右側面板：Shell（任務 24）
+### 下方 Shell（任務 24、28）
 
 草稿：`mockups/panel-shell.html`。
 
 - 工具列：連線狀態的圓點、shell 名稱（`zsh`）、worktree 的路徑（等寬字，太長時截斷）、「Clear」「Restart」兩個按鈕。
 - **agent 執行中**（`has_open_run`）時，工具列下面一條淡黃色的提醒：「The agent is working in this worktree. Files you change here end up in the same commit.」
 - 終端機的配色**跟著主題**：淺色主題是白底深字，深色主題是深底淺字；顏色從 tokens 轉成 xterm.js 的 theme。字型用 `--font-mono`。
-- 按了 Shell 分頁才連線；右側面板記住的分頁是 Shell 時，先顯示說明與「Open shell」按鈕，按了才開（shell 離開頁面後還會跑，只是瀏覽任務不該開出一堆 shell）。之後切到別的分頁仍保持連線。重新整理或第二個視窗會接到同一個 shell，先顯示最近的輸出。
+- 按了 Open shell 或窄版 Shell 分頁才連線，忽略舊的 Shell 分頁偏好（shell 離開頁面後還會跑，只是瀏覽任務不該開出一堆 shell）。之後切到別的分頁仍保持連線。重新整理或第二個視窗會接到同一個 shell，先顯示最近的輸出。
 - shell 結束時在終端機裡印一行淡色的說明（例如「Shell exited with code 0. Press Restart to start a new one.」）；別的視窗按了 Restart 時自動重新連線；連線斷掉時工具列顯示「Reconnecting…」並自動重連。
 - worktree 不在（封存後）時顯示「The worktree was removed when the task was archived.」。
 
@@ -323,7 +323,7 @@ Reviewer 泡泡的底色與邊框、diff 的行、各種淡底色用 `color-mix(
 
 | 東西 | 位置 | 這個階段的樣子 |
 | --- | --- | --- |
-| 主 agent | 側欄 Projects 標題旁的小膠囊「✦ Main agent」，只有一個（原本每個專案底下各一行，太雜） | 淡色、不能按，滑過去顯示「Plan with main agent · Coming in 0.5」（舊排程提示，現行規劃見[路線圖](roadmap.md)） |
+| 主 agent | 任務 28 移除舊的排程提示 | 見[路線圖](roadmap.md) |
 
 ## 需要新增的 API
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { archiveTask, errorMessage, getTask, listEventsAfter, sendMessage, stopTask } from '../api'
 import { formatCount, formatUsage, mergeEvents, pullRequestUrl } from '../format'
@@ -6,6 +6,7 @@ import { currentSubmitShortcutLabel, submitOnShortcut } from '../keys'
 import type { Card, EventRow, Project, TaskDetail } from '../types'
 import { Dialog } from './Dialog'
 import { DiffTab } from './DiffTab'
+import { ArtifactsTab, collectArtifacts } from './ArtifactsTab'
 import { ChatTab } from './ChatTab'
 import { ShellTab } from './ShellTab'
 import { EventsTab, RunsTab } from './TaskTabs'
@@ -14,6 +15,8 @@ import { Attempts, Checks, useAgentName } from './TaskCard'
 import { readPreference, savePreference } from '../preferences'
 
 interface TaskPageProps {
+  draft?: string
+  onDraftChange?: (text: string, sent?: string) => void
   taskId: number
   /** This task's latest card on the board; replaced with a new object when a push updates it. */
   card: Card | undefined
@@ -25,7 +28,7 @@ interface TaskPageProps {
   onTaskChanged: (task: TaskDetail) => void
 }
 
-const TABS = ['Chat', 'Diff', 'Shell', 'Events', 'Runs'] as const
+const TABS = ['Chat', 'Diff', 'Artifacts', 'Shell', 'Events', 'Runs'] as const
 type Tab = (typeof TABS)[number]
 
 /** Task detail page: header, the Chat / Diff / Events / Runs tabs, follow-up messages, Stop and Archive. */
@@ -38,7 +41,9 @@ export function TaskPage(props: TaskPageProps) {
   const [tab, setTab] = useState<Tab>('Chat')
   const [panel, setPanel] = useState<Tab>(() => {
     const saved = readPreference('task-panel')
-    return saved && TABS.includes(saved as Tab) && saved !== 'Chat' ? (saved as Tab) : 'Diff'
+    return saved && TABS.includes(saved as Tab) && saved !== 'Chat' && saved !== 'Shell'
+      ? (saved as Tab)
+      : 'Diff'
   })
   const [wide, setWide] = useState(
     () => window.matchMedia?.('(min-width: 1100px)').matches ?? false,
@@ -56,8 +61,10 @@ export function TaskPage(props: TaskPageProps) {
   }, [])
   const selectTab = (name: Tab): void => {
     setTab(name)
-    if (name === 'Shell') setHasOpenedShell(true)
-    if (name !== 'Chat') {
+    if (name === 'Shell') {
+      setHasOpenedShell(true)
+      setDockOpen(true)
+    } else if (name !== 'Chat') {
       setPanel(name)
       savePreference('task-panel', name)
     }
@@ -68,10 +75,16 @@ export function TaskPage(props: TaskPageProps) {
       setPanelWidth(Math.max(30, Math.min(65, ((rect.right - clientX) / rect.width) * 100)))
   }
   const selected = wide ? panel : tab
-  // A shell keeps running after the page goes away, so it starts only when someone asks for it:
-  // clicking the tab, or "Open shell" when the tab was simply remembered from last time.
   const [hasOpenedShell, setHasOpenedShell] = useState(false)
-  const [messageText, setMessageText] = useState('')
+  const [dockOpen, setDockOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const shellVisible = wide ? dockOpen : tab === 'Shell'
+  const [localDraft, setLocalDraft] = useState('')
+  const messageText = props.draft ?? localDraft
+  const setMessageText = props.onDraftChange ?? setLocalDraft
+  const [artifactId, setArtifactId] = useState<string | null>(null)
+  const artifacts = useMemo(() => collectArtifacts(events), [events])
+  const artifactIds = useMemo(() => new Set(artifacts.map((item) => item.id)), [artifacts])
   const [error, setError] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [isConfirmingArchive, setIsConfirmingArchive] = useState(false)
@@ -131,7 +144,10 @@ export function TaskPage(props: TaskPageProps) {
   }
 
   const send = async (): Promise<void> => {
-    if (await perform('send', () => sendMessage(taskId, messageText.trim()))) setMessageText('')
+    if (await perform('send', () => sendMessage(taskId, messageText.trim()))) {
+      if (props.onDraftChange) props.onDraftChange('', messageText)
+      else setLocalDraft((draft) => (draft === messageText ? '' : draft))
+    }
   }
 
   // The pushed card is newer than the fetched details, so its state wins.
@@ -175,7 +191,7 @@ export function TaskPage(props: TaskPageProps) {
       <header className="task-header">
         <div className="task-title-row">
           <a className="crumb" href="#/">
-            Board <span aria-hidden="true">/</span>
+            Board <span aria-hidden="true">/</span> #{taskId}
           </a>
           <h1 className="task-title">{current.title}</h1>
           <StatusLabel
@@ -278,6 +294,7 @@ export function TaskPage(props: TaskPageProps) {
       )}
       <div
         className="task-workspace"
+        data-shell-only={!wide && shellVisible}
         ref={workspace}
         style={{ '--panel-width': `${panelWidth}%` } as CSSProperties}
       >
@@ -303,8 +320,18 @@ export function TaskPage(props: TaskPageProps) {
           </div>
         )}
         <section className="chat-pane" data-visible={wide || tab === 'Chat'}>
+          {wide && (
+            <div className="tabs">
+              <span className="tab is-active">Agent Chat</span>
+            </div>
+          )}
           <div className="tab-body">
             <ChatTab
+              artifactIds={artifactIds}
+              onOpenArtifact={(id) => {
+                setArtifactId(id)
+                selectTab('Artifacts')
+              }}
               runs={detail.runs}
               events={events}
               agentName={agentName(current.agent_type)}
@@ -380,12 +407,12 @@ export function TaskPage(props: TaskPageProps) {
         />
         <section
           className="detail-panel"
-          data-visible={wide || tab !== 'Chat'}
+          data-visible={wide || (tab !== 'Chat' && tab !== 'Shell')}
           aria-label="Details"
         >
           {wide && (
             <div className="tabs panel-tabs" role="tablist">
-              {TABS.filter((name) => name !== 'Chat').map((name) => (
+              {TABS.filter((name) => name !== 'Chat' && name !== 'Shell').map((name) => (
                 <button
                   key={name}
                   role="tab"
@@ -412,26 +439,15 @@ export function TaskPage(props: TaskPageProps) {
                 connectionCount={connectionCount}
               />
             )}
-            {selected === 'Shell' && isArchived && (
-              <p className="shell-placeholder">The worktree was removed when the task was archived.</p>
-            )}
-            {selected === 'Shell' && !isArchived && !hasOpenedShell && (
-              <div className="shell-placeholder">
-                <p className="m-0 mb-3">A terminal in this task's worktree.</p>
-                <button className="btn" onClick={() => setHasOpenedShell(true)}>
-                  Open shell
-                </button>
-              </div>
-            )}
-            {/* Mounted the first time Shell is opened, then kept while hidden so it stays connected. */}
-            {!isArchived && hasOpenedShell && (
-              <div className="shell-host" hidden={selected !== 'Shell'}>
-                <ShellTab
-                  taskId={taskId}
-                  isAgentWorking={current.has_open_run}
-                  visible={selected === 'Shell'}
-                />
-              </div>
+            {selected === 'Artifacts' && (
+              <ArtifactsTab
+                taskId={taskId}
+                agent={agentName(current.agent_type)}
+                runs={detail.runs}
+                items={artifacts}
+                selected={artifactId}
+                onSelect={setArtifactId}
+              />
             )}
             {selected === 'Events' && <EventsTab events={events} runs={detail.runs} />}
             {selected === 'Runs' && (
@@ -448,6 +464,50 @@ export function TaskPage(props: TaskPageProps) {
           </div>
         </section>
       </div>
+      {wide && !isArchived && !dockOpen && (
+        <div className="shell-dock">
+          <button className="ghost" aria-expanded={false} onClick={() => selectTab('Shell')}>
+            <span aria-hidden="true" className="font-mono">
+              &gt;_{' '}
+            </span>
+            {hasOpenedShell ? 'Show shell' : 'Open shell'}
+          </button>
+          <span className="shell-cwd" title={detail.worktree_path ?? undefined}>
+            {detail.worktree_path}
+          </span>
+        </div>
+      )}
+      {shellVisible && isArchived && (
+        <p className="shell-placeholder">The worktree was removed when the task was archived.</p>
+      )}
+      {!isArchived && hasOpenedShell && (
+        <div className="shell-host" hidden={!shellVisible} data-expanded={expanded}>
+          <ShellTab
+            taskId={taskId}
+            isAgentWorking={current.has_open_run}
+            visible={shellVisible}
+            dockControls={
+              wide && (
+                <>
+                  <button className="ghost text-xs" onClick={() => setExpanded(!expanded)}>
+                    {expanded ? 'Restore height' : 'Expand shell'}
+                  </button>
+                  <button
+                    className="ghost text-xs"
+                    aria-expanded={true}
+                    onClick={() => {
+                      setDockOpen(false)
+                      if (tab === 'Shell') setTab('Chat')
+                    }}
+                  >
+                    Collapse shell
+                  </button>
+                </>
+              )
+            }
+          />
+        </div>
+      )}
     </div>
   )
 }

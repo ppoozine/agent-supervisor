@@ -19,7 +19,12 @@ import type { EventRow, Run } from '../types'
 
 const NEAR_BOTTOM_PIXELS = 80
 
-interface ChatTabProps {
+interface ArtifactActions {
+  onOpenArtifact?: (id: string) => void
+  artifactIds?: ReadonlySet<string>
+}
+
+interface ChatTabProps extends ArtifactActions {
   runs: Run[]
   events: EventRow[]
   agentName: string
@@ -32,7 +37,14 @@ interface ChatTabProps {
  * did, and what happened on GitHub. Follows new activity while scrolled to the bottom; while
  * reading older entries, a button offers to jump to the new ones instead.
  */
-export function ChatTab({ runs, events, agentName, jump, visible = true }: ChatTabProps) {
+export function ChatTab({
+  runs,
+  events,
+  agentName,
+  jump,
+  visible = true,
+  ...actions
+}: ChatTabProps) {
   const items = useMemo(() => buildTimeline(runs, events), [runs, events])
   const container = useRef<HTMLDivElement>(null)
   const isFollowing = useRef(true)
@@ -83,7 +95,7 @@ export function ChatTab({ runs, events, agentName, jump, visible = true }: ChatT
     >
       {items.length === 0 && <p className="empty self-center">Nothing yet.</p>}
       {items.map((item) => (
-        <ChatItem item={item} agentName={agentName} key={item.key} />
+        <ChatItem {...actions} item={item} agentName={agentName} key={item.key} />
       ))}
       {hasUnseen && (
         <button type="button" className="chat-new-activity" onClick={jumpToLatest}>
@@ -94,7 +106,11 @@ export function ChatTab({ runs, events, agentName, jump, visible = true }: ChatT
   )
 }
 
-function ChatItem({ item, agentName }: { item: TimelineItem; agentName: string }) {
+function ChatItem({
+  item,
+  agentName,
+  ...actions
+}: ArtifactActions & { item: TimelineItem; agentName: string }) {
   switch (item.kind) {
     case 'run':
       return <RunDivider item={item} />
@@ -118,7 +134,7 @@ function ChatItem({ item, agentName }: { item: TimelineItem; agentName: string }
     case 'reviewer':
       return <ReviewerEntry item={item} />
     case 'agent':
-      return <AgentEntry item={item} agentName={agentName} />
+      return <AgentEntry {...actions} item={item} agentName={agentName} />
     case 'system':
       return <SystemEntry item={item} />
     case 'working':
@@ -193,7 +209,11 @@ function ReviewerEntry({ item }: { item: ReviewerItem }) {
   )
 }
 
-function AgentEntry({ item, agentName }: { item: AgentItem; agentName: string }) {
+function AgentEntry({
+  item,
+  agentName,
+  ...actions
+}: ArtifactActions & { item: AgentItem; agentName: string }) {
   return (
     <div className="msg source-agent" data-source="agent">
       <span className="avatar" aria-hidden="true">
@@ -207,7 +227,19 @@ function AgentEntry({ item, agentName }: { item: AgentItem; agentName: string })
           if (part.kind === 'message') {
             return (
               <div className="chat-body" key={part.key}>
-                <Markdown text={part.text} />
+                <Markdown
+                  text={part.text}
+                  afterCode={(index) => {
+                    const id = `${part.key}-${index}`
+                    return (
+                      actions.artifactIds?.has(id) && (
+                        <button className="btn" onClick={() => actions.onOpenArtifact?.(id)}>
+                          View artifact
+                        </button>
+                      )
+                    )
+                  }}
+                />
               </div>
             )
           }
