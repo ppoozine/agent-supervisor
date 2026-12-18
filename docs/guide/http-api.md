@@ -34,14 +34,15 @@ There is no login. The daemon only listens on `127.0.0.1`, and it rejects, with 
 - requests with an `Origin` header that is not a page on one of those hosts, which blocks other
   websites open in your browser.
 
-`curl` and scripts on the same machine work without any extra headers. Anyone who can run programs
-on your machine can use the API.
+Shell WebSockets and mutations under `/tasks/{id}/terminals` also require an `Origin` matching
+the local host and port, for example `Origin: http://127.0.0.1:8765`. Local scripts can supply
+these headers. Anyone who can run programs on your machine can use the API.
 
 ## Conventions
 
 - Request and response bodies are JSON. Send `Content-Type: application/json` with a body.
 - Times are ISO 8601 strings in UTC with milliseconds, e.g. `"2026-11-22T02:37:16.794+00:00"`.
-- Ids are integers. Fields that do not apply yet are `null` (e.g. `pr_number` before a pull request
+- IDs are integers except for opaque terminal IDs. Fields that do not apply yet are `null` (e.g. `pr_number` before a pull request
   exists).
 - Money is in US dollars. `cost_usd: null` means **unknown** (the agent does not report cost),
   never zero.
@@ -65,6 +66,7 @@ Every error has the same shape:
 | 405 | `method_not_allowed` | The path exists but not with this method |
 | 409 | `project_exists` | The repository has already been added |
 | 409 | `run_already_active` | The task already has a run in progress |
+| 409 | `terminal_unavailable` | Worktree unavailable, daemon stopping or extra terminal limit reached |
 | 409 | `task_not_runnable` | The task is archived, or its pull request was merged or closed |
 | 409 | `no_active_run` | Stop was requested but nothing is running |
 | 409 | `process_still_running` | A run left over from before a restart could not be stopped because its agent process is still alive; stop that process and try again |
@@ -267,7 +269,9 @@ from before a restart whose agent process could not be stopped.
 
 Archive the task: commit any uncommitted changes to the task's branch (without pushing), remove
 its worktree, and move the card to Archive. The branch and the pull request are left as they are.
-Returns the task detail. Archived tasks cannot run again.
+Returns the task detail. Archived tasks cannot run again. The daemon checks whether the task
+can be archived before ending all its terminals. If a later Git operation fails, those processes
+have already stopped.
 
 Errors: `409 run_already_active` while a run is in progress, `409 task_not_runnable` if already
 archived.
@@ -283,14 +287,45 @@ What the task's branch changes compared with the base branch:
 `diff` is `git diff` output, empty before the task has a branch. Diffs over 400,000 characters
 are cut at the last whole line and `is_truncated` is true.
 
+### Task terminals
+
+Use `/api/tasks/{id}/terminals` as the base for these operations. No request body is needed.
+
+| Method | Path relative to base | Result |
+| --- | --- | --- |
+| GET | base | Array of terminal records in creation order, including the default shell if present |
+| POST | base | 201 with a new independent terminal record |
+| WS | `/{terminal_id}` | Attach to an existing terminal using the frames below |
+| POST | `/{terminal_id}/restart` | End the old process and start a fresh one under the same ID. Returns the updated record |
+| DELETE | `/{terminal_id}` | Stop this terminal, discard its output and release its slot. Returns `{"closed":true}` |
+
+Example record (the shell name depends on the environment):
+
+```json
+{"id":"4f0cde397cc0430fbba05795a08b5f49","default":false,"shell":"zsh","state":"running"}
+```
+
+Each task has seven extra slots and a separate slot for the default shell. Each starts in the
+task worktree and retains up to 256 KiB of output in memory. An exited terminal has state
+`exited` and keeps its slot until deletion. Attaching replays recent output and then the exit
+status. It never starts a process. Reconnect after a restart to see the new process. Multiple
+connections to one ID share input, output and terminal size. Shells with different IDs have separate processes, environments
+and output buffers. They share the same worktree files.
+
+IDs are scoped to a task and daemon lifetime. Unknown or deleted IDs give HTTP 404 on mutation
+or a WebSocket `closed` frame with `unavailable`. Deleting a terminal sends `closed` with
+reason `closed` to its viewers. Archiving a task clears all its slots. Stopping the daemon
+clears every slot. Shell input and output never enter the event log.
+
 ### `WS /api/tasks/{id}/shell`
 
 A terminal in the task's worktree, as a WebSocket. Only accepted from the board's own page: the
 `Origin` header must be present and the same address as `Host`; anything else gets HTTP 403 during
 the handshake. Optional query parameters `rows` and `cols` (default 24 and 80) set the terminal size.
 
-The task has one shell, started on the first connection and kept running after the socket closes;
-a later connection gets the same shell and first receives its recent output (up to 256 KB).
+The default shell starts on the first connection and keeps running after the socket closes.
+A later connection replays recent output if it is still running. This legacy endpoint starts a
+new default shell if the previous one exited.
 
 - **Binary frames** carry terminal data both ways: keystrokes and pasted text to the shell, its
   output back.
@@ -298,14 +333,13 @@ a later connection gets the same shell and first receives its recent output (up 
   `{"type": "resize", "rows": 30, "cols": 100}`. From the daemon, first
   `{"type": "opened", "shell": "zsh", "cwd": "/…/worktrees/demo/task-7"}`, and when the shell ends
   `{"type": "closed", "reason": "exited", "exit_code": 0}` before the daemon closes the socket.
-  `reason` is `exited` (the shell ended by itself), `restarted`, `archived`, `shutdown`, or
+  `reason` is `exited` (the shell ended by itself), `restarted`, `closed`, `archived`, `shutdown`, or
   `unavailable` (the task is archived or has no worktree; sent right after connecting).
 
 ### `POST /api/tasks/{id}/shell/restart`
 
-Ends the task's shell and what runs in it; connected pages get `closed` with `restarted`, and the
-next connection starts a new shell. Returns `{"restarted": true}`, or `false` if no shell was
-running.
+Ends only the default shell and what runs in it; connected pages get `closed` with `restarted`, and the
+next connection starts a new shell. Returns `{"restarted": true}`, or `false` if no default shell record existed.
 
 ## Events (the audit log)
 

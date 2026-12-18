@@ -180,7 +180,11 @@ These excerpts come from the conversation. The viewer never opens worktree paths
 
 **Shell** is a terminal in the task's worktree, for running tests, looking at files or fixing
 something by hand. It starts when you click **Open shell** or the **Shell** tab in a narrow window and runs your login shell (`$SHELL`).
-Each task has one shell: it keeps running when you switch tabs or leave the page, and a second
+The current board exposes the default shell. The [terminal API](http-api.md#task-terminals)
+can start up to seven additional independent shells in the same worktree. Archive ends all
+of them, including shells outside the board. Stop only affects the agent.
+
+The default shell keeps running when you switch tabs or leave the page, and a second
 window shows the same shell with its recent output. **Clear** empties the screen; **Restart** ends
 the shell and everything running in it, then starts a new one. The shell also ends when the task is
 archived or `agsv serve` stops. While the agent is running, a note reminds you that it works in the

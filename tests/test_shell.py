@@ -196,3 +196,58 @@ async def test_a_page_that_falls_behind_is_dropped_instead_of_growing_memory(
 
     items = [slow.get_nowait() for _ in range(slow.qsize())]
     assert items == [Lagged()]
+
+
+async def test_slot_limit_includes_exited_terminals_and_reserves_default(
+    manager: ShellManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shell_module, "MAX_EXTRA_TERMINALS", 1)
+    results = await asyncio.gather(
+        manager.create(7, tmp_path), manager.create(7, tmp_path), return_exceptions=True
+    )
+    assert sum(isinstance(r, shell_module.TerminalUnavailableError) for r in results) == 1
+    (extra,) = manager.terminals(7)
+    extra.shell.write(b"exit\n")
+    await asyncio.wait_for(extra.shell.ended.wait(), 5)
+    with pytest.raises(shell_module.TerminalUnavailableError):
+        await manager.create(7, tmp_path)
+    default = await manager.open(7, tmp_path)
+    await manager.close(7, "closed", extra.id)
+    replacement = await manager.create(7, tmp_path)
+    assert replacement.id != extra.id
+    assert manager.get(7) is default
+    await manager.close_all()
+    for shell in (default, replacement.shell):
+        await wait_until_gone(shell.pid)
+    with pytest.raises(shell_module.TerminalUnavailableError):
+        await manager.create(7, tmp_path)
+
+
+async def test_shutdown_waits_for_inflight_start_without_blocking_other_tasks(
+    tmp_path: Path,
+) -> None:
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed(cwd: Path, **kwargs: object) -> Shell:
+        if not entered.is_set():
+            entered.set()
+            await release.wait()
+        return await start_sh(cwd, **kwargs)
+
+    manager = ShellManager(start=delayed)
+    pending = asyncio.create_task(manager.create(7, tmp_path))
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        other = await asyncio.wait_for(manager.create(8, tmp_path), 5)
+        shutdown = asyncio.create_task(manager.close_all())
+        await asyncio.sleep(0)
+        release.set()
+        first = await pending
+        await shutdown
+        assert not manager.terminals(7) and not manager.terminals(8)
+        for terminal in (first, other):
+            await wait_until_gone(terminal.shell.pid)
+    finally:
+        release.set()
+        await manager.close_all()

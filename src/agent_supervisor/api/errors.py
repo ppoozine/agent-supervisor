@@ -10,13 +10,14 @@ from starlette.exceptions import HTTPException
 from agent_supervisor import db
 from agent_supervisor.recovery import ProcessStillRunningError
 from agent_supervisor.runner import NoActiveRunError, UnknownAgentError
+from agent_supervisor.shell import TerminalNotFoundError, TerminalUnavailableError
 
 NOT_FOUND, CONFLICT, INVALID, INTERNAL = 404, 409, 422, 500
 
 
 # Codes for errors the framework returns itself (unknown path, wrong method); any other
 # status is `http_error`.
-HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
+HTTP_ERROR_CODES = {403: "forbidden", 404: "not_found", 405: "method_not_allowed"}
 Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
 
 
@@ -30,6 +31,8 @@ class ProjectExistsError(RuntimeError):
 
 # Exception type -> (HTTP status, machine-readable code). The message is the exception's text.
 ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
+    TerminalNotFoundError: (NOT_FOUND, "not_found"),
+    TerminalUnavailableError: (CONFLICT, "terminal_unavailable"),
     db.NotFoundError: (NOT_FOUND, "not_found"),
     db.RunAlreadyActiveError: (CONFLICT, "run_already_active"),
     db.TaskNotRunnableError: (CONFLICT, "task_not_runnable"),

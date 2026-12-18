@@ -1,7 +1,7 @@
 """A terminal in a task's worktree, for the person to run commands in (decision 173).
 
 The shell never controls the agent: it does not write to the agent's session or go through an
-adapter. Each task has at most one shell; it keeps running while nobody is watching, so the page
+adapter. Each terminal keeps running while nobody is watching, so the page
 can reconnect and see recent output. It ends on Restart, when the task is archived, when the
 daemon stops, or when the shell exits by itself.
 
@@ -25,6 +25,7 @@ import termios
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import uuid4
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ class ShellClosedError(RuntimeError):
 
 @dataclass(frozen=True)
 class Closed:
-    """Sent to listeners when the shell ends. `reason`: exited, restarted, archived, shutdown."""
+    """End of a stream: exited, restarted, closed, archived, shutdown."""
 
     reason: str
     exit_code: int | None
@@ -249,44 +250,134 @@ class Shell:
             self._loop.remove_writer(self._master)
 
 
+# Reserve one slot for the original /shell endpoint, even if opened last.
+MAX_EXTRA_TERMINALS = 7
+
+
+class TerminalUnavailableError(RuntimeError):
+    """A new shell cannot start because the daemon is stopping or the task is full."""
+
+
+class TerminalNotFoundError(LookupError):
+    """There is no terminal with that ID in this task."""
+
+
+@dataclass
+class Terminal:
+    """A task-local terminal that keeps its identity across explicit restarts."""
+
+    id: str
+    shell: Shell
+    default: bool = False
+
+    def describe(self) -> dict[str, str | bool]:
+        """Public metadata, excluding process IDs, environment and terminal output."""
+        return {
+            "id": self.id,
+            "default": self.default,
+            "shell": self.shell.name,
+            "state": "exited" if self.shell.ended.is_set() else "running",
+        }
+
+
 class ShellManager:
-    """The daemon's shells, at most one per task."""
+    """Own task terminals for the daemon lifetime, including the legacy default shell."""
 
     def __init__(self, start: Callable[..., Awaitable["Shell"]] | None = None) -> None:
-        self._shells: dict[int, Shell] = {}
-        self._lock = asyncio.Lock()
+        self._tasks: dict[int, dict[str, Terminal]] = {}
+        self._locks: dict[int, asyncio.Lock] = {}
         self._start = start or Shell.start
+        self._stopping = False
+
+    def _lock_for(self, task_id: int) -> asyncio.Lock:
+        return self._locks.setdefault(task_id, asyncio.Lock())
+
+    def terminals(self, task_id: int) -> list[Terminal]:
+        """Return terminals in creation order, including exited ones with recent output."""
+        return list(self._tasks.get(task_id, {}).values())
+
+    def lookup(self, task_id: int, terminal_id: str) -> Terminal:
+        """Look up a terminal without starting or reviving a process."""
+        try:
+            return self._tasks[task_id][terminal_id]
+        except KeyError:
+            raise TerminalNotFoundError("terminal not found in this task") from None
+
+    def _default(self, task_id: int) -> Terminal | None:
+        return next((t for t in self.terminals(task_id) if t.default), None)
+
+    async def _spawn(self, task_id: int, cwd: Path, size: tuple[int, int]) -> Shell:
+        if self._stopping:
+            raise TerminalUnavailableError("daemon is shutting down")
+        shell = await self._start(cwd, size=size)
+        logger.info("started a shell for task %s (pid %s)", task_id, shell.pid)
+        return shell
+
+    async def create(self, task_id: int, cwd: Path) -> Terminal:
+        """Start a separate shell, bounded even if previous shells have exited."""
+        async with self._lock_for(task_id):
+            if sum(not t.default for t in self.terminals(task_id)) >= MAX_EXTRA_TERMINALS:
+                raise TerminalUnavailableError("close a terminal before opening another")
+            terminal = Terminal(uuid4().hex, await self._spawn(task_id, cwd, DEFAULT_SIZE))
+            self._tasks.setdefault(task_id, {})[terminal.id] = terminal
+            return terminal
 
     async def open(self, task_id: int, cwd: Path, size: tuple[int, int] = DEFAULT_SIZE) -> Shell:
-        """The task's shell, started in `cwd` if there is none or the last one has exited."""
-        async with self._lock:
-            shell = self._shells.get(task_id)
-            if shell is None or shell.ended.is_set():
-                shell = await self._start(cwd, size=size)
-                self._shells[task_id] = shell
-                logger.info("started a shell for task %s (pid %s)", task_id, shell.pid)
+        """Get or start the default shell for a legacy connection."""
+        async with self._lock_for(task_id):
+            current = self._default(task_id)
+            if current and not current.shell.ended.is_set():
+                return current.shell
+            shell = await self._spawn(task_id, cwd, size)
+            terminals = self._tasks.setdefault(task_id, {})
+            if current:
+                del terminals[current.id]
+            terminal = Terminal(uuid4().hex, shell, default=True)
+            terminals[terminal.id] = terminal
             return shell
 
     def get(self, task_id: int) -> Shell | None:
-        """The task's shell if it is still running."""
-        shell = self._shells.get(task_id)
-        return None if shell is None or shell.ended.is_set() else shell
+        """Return the default shell if it is still running."""
+        current = self._default(task_id)
+        return current.shell if current and not current.shell.ended.is_set() else None
 
-    async def close(self, task_id: int, reason: str) -> bool:
-        """End the task's shell; return whether there was one running."""
-        async with self._lock:
-            shell = self._shells.pop(task_id, None)
-        if shell is None:
-            return False
-        await shell.close(reason)
-        return True
+    async def restart(self, task_id: int, terminal_id: str, cwd: Path) -> Terminal:
+        """Replace only the selected process and its scrollback."""
+        async with self._lock_for(task_id):
+            terminal = self.lookup(task_id, terminal_id)
+            await terminal.shell.close("restarted")
+            terminal.shell = await self._spawn(task_id, cwd, DEFAULT_SIZE)
+            return terminal
+
+    async def close(self, task_id: int, reason: str, terminal_id: str | None = None) -> bool:
+        """Remove one terminal, defaulting to the legacy shell."""
+        async with self._lock_for(task_id):
+            terminal = (
+                self._default(task_id) if terminal_id is None else self.lookup(task_id, terminal_id)
+            )
+            if terminal is None:
+                return False
+            await terminal.shell.close(reason)
+            del self._tasks[task_id][terminal.id]
+            if not self._tasks[task_id]:
+                del self._tasks[task_id]
+            return True
+
+    async def _end_task(self, task_id: int, reason: str) -> None:
+        async with self._lock_for(task_id):
+            terminals = self._tasks.pop(task_id, {})
+            await asyncio.gather(*(t.shell.close(reason) for t in terminals.values()))
+
+    async def close_task(self, task_id: int) -> None:
+        """Clear all terminals before removing this task's worktree."""
+        await self._end_task(task_id, "archived")
 
     async def close_all(self) -> None:
-        """End every shell, e.g. when the daemon stops."""
-        async with self._lock:
-            shells = list(self._shells.values())
-            self._shells.clear()
-        await asyncio.gather(*(shell.close("shutdown") for shell in shells))
+        """Prevent new starts and wait for in-flight starts and closes on daemon shutdown."""
+        self._stopping = True
+        # A task can hold the lock while starting its first process, before it has an entry.
+        active = [key for key, lock in self._locks.items() if lock.locked() or key in self._tasks]
+        await asyncio.gather(*(self._end_task(key, "shutdown") for key in active))
 
 
 def _put_last(listener: Listener, item: Closed) -> None:

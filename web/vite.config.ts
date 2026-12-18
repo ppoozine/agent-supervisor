@@ -8,7 +8,7 @@ const DAEMON = 'http://127.0.0.1:8765'
 // Just what the proxy hook below touches; the full types would need @types/node.
 interface ProxyEvents {
   on(
-    event: 'proxyReqWs',
+    event: 'proxyReqWs' | 'proxyReq',
     listener: (
       outgoing: { setHeader(name: string, value: string): void },
       incoming: { headers: Record<string, string | string[] | undefined> },
@@ -30,11 +30,22 @@ export function daemonProxy(target: string): ProxyOptions {
     ws: true,
     changeOrigin: true,
     configure: (proxy) => {
-      ;(proxy as unknown as ProxyEvents).on('proxyReqWs', (outgoing, incoming) => {
-        const { origin, host } = incoming.headers
-        if (typeof origin !== 'string' || typeof host !== 'string') return
-        if (URL.canParse(origin) && new URL(origin).host === host) outgoing.setHeader('origin', target)
-      })
+      const events = proxy as unknown as ProxyEvents
+      for (const event of ['proxyReqWs', 'proxyReq'] as const) {
+        events.on(event, (outgoing, incoming) => {
+          const { origin, host } = incoming.headers
+          if (typeof origin !== 'string' || typeof host !== 'string') return
+          if (!URL.canParse(origin)) return
+          const url = new URL(origin)
+          if (
+            ['http:', 'https:'].includes(url.protocol) &&
+            ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+            url.host === host
+          ) {
+            outgoing.setHeader('origin', target)
+          }
+        })
+      }
     },
   }
 }

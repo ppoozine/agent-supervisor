@@ -13,7 +13,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, Header, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -26,9 +35,17 @@ from agent_supervisor.api.errors import (
     install_error_handlers,
 )
 from agent_supervisor.api.feed import ChangeFeed, stream_text
-from agent_supervisor.api.guard import LocalRequestsOnly
+from agent_supervisor.api.guard import LocalRequestsOnly, websocket_problem
 from agent_supervisor.config import DEFAULT_CONFIG_PATH, absolute_path
-from agent_supervisor.shell import Closed, Lagged, ShellClosedError, ShellManager
+from agent_supervisor.shell import (
+    Closed,
+    Lagged,
+    Shell,
+    ShellClosedError,
+    ShellManager,
+    TerminalNotFoundError,
+    TerminalUnavailableError,
+)
 from agent_supervisor.supervisor import Supervisor
 
 TRY_AGAIN_LATER = 1013  # WebSocket close code
@@ -205,12 +222,10 @@ def create_app(
 
     @api.post("/tasks/{task_id}/archive")
     async def archive_task(task_id: int) -> dict[str, Any]:
-        """Archive the task and remove its worktree, ending its shell first."""
-        task = await db.get_task(conn, task_id)  # 404 before touching the shell
-        # Leave the shell alone when the runner is going to refuse (already archived, run active).
-        if task.archived_at is None and await db.get_open_run(conn, task_id) is None:
-            await asyncio.shield(shell_manager.close(task_id, "archived"))
-        await asyncio.shield(runner.archive(task_id))
+        """End all terminals after the runner accepts archive, before removing the worktree."""
+        await asyncio.shield(
+            runner.archive(task_id, before_remove=lambda: shell_manager.close_task(task_id))
+        )
         return await task_detail(task_id)
 
     @api.get("/tasks/{task_id}/diff")
@@ -281,22 +296,83 @@ def create_app(
         path = Path(task.worktree_path)
         return path if await asyncio.to_thread(path.is_dir) else None
 
+    def require_board(request: Request) -> None:
+        """Starting a PTY over HTTP requires the same origin as writing to one."""
+        problem = websocket_problem(request.headers.get("host"), request.headers.get("origin"))
+        if problem:
+            raise HTTPException(status_code=403, detail=problem)
+
+    @api.get("/tasks/{task_id}/terminals")
+    async def list_terminals(task_id: int) -> list[dict[str, str | bool]]:
+        """List this task's terminal metadata without starting a shell."""
+        await db.get_task(conn, task_id)
+        return [terminal.describe() for terminal in shell_manager.terminals(task_id)]
+
+    async def start_terminal(task_id: int, terminal_id: str | None) -> dict[str, str | bool]:
+        async with runner.worktree_access(task_id):
+            cwd = await shell_directory(task_id)
+            if cwd is None:
+                raise TerminalUnavailableError("this task has no available worktree")
+            if terminal_id is None:
+                terminal = await shell_manager.create(task_id, cwd)
+            else:
+                terminal = await shell_manager.restart(task_id, terminal_id, cwd)
+            return terminal.describe()
+
+    @api.post("/tasks/{task_id}/terminals", dependencies=[Depends(require_board)], status_code=201)
+    async def create_terminal(task_id: int) -> dict[str, str | bool]:
+        """Explicitly start another terminal in the task worktree."""
+        return await asyncio.shield(start_terminal(task_id, None))
+
+    @api.post(
+        "/tasks/{task_id}/terminals/{terminal_id}/restart", dependencies=[Depends(require_board)]
+    )
+    async def restart_terminal(task_id: int, terminal_id: str) -> dict[str, str | bool]:
+        """Restart a terminal without disturbing its siblings."""
+        return await asyncio.shield(start_terminal(task_id, terminal_id))
+
+    @api.delete("/tasks/{task_id}/terminals/{terminal_id}", dependencies=[Depends(require_board)])
+    async def delete_terminal(task_id: int, terminal_id: str) -> dict[str, bool]:
+        """End the selected process and discard its retained output."""
+        return {"closed": await asyncio.shield(shell_manager.close(task_id, "closed", terminal_id))}
+
     @api.websocket("/tasks/{task_id}/shell")
     async def shell_socket(
         websocket: WebSocket, task_id: int, rows: int = 24, cols: int = 80
     ) -> None:
-        """A terminal in the task's worktree: binary frames carry terminal data both ways."""
+        """Preserve the original start-on-connect behavior for the default shell."""
+        await serve_terminal(websocket, task_id, None, rows, cols)
+
+    @api.websocket("/tasks/{task_id}/terminals/{terminal_id}")
+    async def terminal_socket(
+        websocket: WebSocket, task_id: int, terminal_id: str, rows: int = 24, cols: int = 80
+    ) -> None:
+        """Attach only to an existing terminal; a reconnect must never spawn a shell."""
+        await serve_terminal(websocket, task_id, terminal_id, rows, cols)
+
+    async def attach_terminal(
+        task_id: int, terminal_id: str | None, rows: int, cols: int
+    ) -> tuple[Path, Shell]:
+        async with runner.worktree_access(task_id):
+            cwd = await shell_directory(task_id)
+            if cwd is None:
+                raise TerminalUnavailableError("worktree unavailable")
+            if terminal_id is None:
+                return cwd, await shell_manager.open(task_id, cwd, (rows, cols))
+            return cwd, shell_manager.lookup(task_id, terminal_id).shell
+
+    async def serve_terminal(
+        websocket: WebSocket, task_id: int, terminal_id: str | None, rows: int, cols: int
+    ) -> None:
         await websocket.accept()
         try:
-            cwd = await shell_directory(task_id)
-        except db.NotFoundError:
-            cwd = None
-        if cwd is None:
-            unavailable = {"type": "closed", "reason": "unavailable", "exit_code": None}
-            await websocket.send_json(unavailable)
+            cwd, shell = await asyncio.shield(attach_terminal(task_id, terminal_id, rows, cols))
+        except (db.NotFoundError, TerminalNotFoundError, TerminalUnavailableError):
+            await websocket.send_json(
+                {"type": "closed", "reason": "unavailable", "exit_code": None}
+            )
             await websocket.close()
             return
-        shell = await shell_manager.open(task_id, cwd, (rows, cols))
         shell.resize(rows, cols)
         # Read the scrollback and subscribe with no await in between: nothing is lost or repeated.
         earlier = shell.scrollback
@@ -346,7 +422,7 @@ def create_app(
 
     @api.post("/tasks/{task_id}/shell/restart")
     async def restart_shell(task_id: int) -> dict[str, Any]:
-        """End the task's shell; the page reconnects and gets a new one."""
+        """End only the default shell; the legacy page reconnects and gets a new one."""
         await db.get_task(conn, task_id)
         return {"restarted": await asyncio.shield(shell_manager.close(task_id, "restarted"))}
 

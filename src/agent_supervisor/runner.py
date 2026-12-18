@@ -6,8 +6,8 @@ controls agents only through the `AgentAdapter` interface.
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
-from contextlib import aclosing
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -205,7 +205,15 @@ class Runner:
         for task_id in list(self._jobs):
             await self.stop_if_running(task_id)
 
-    async def archive(self, task_id: int) -> None:
+    @asynccontextmanager
+    async def worktree_access(self, task_id: int) -> AsyncIterator[None]:
+        """Serialize a short worktree lookup and shell start with archive and run changes."""
+        async with self._lock_for(task_id):
+            yield
+
+    async def archive(
+        self, task_id: int, *, before_remove: Callable[[], Awaitable[None]] | None = None
+    ) -> None:
         """Archive a task. Refused while a run is running; stays unarchived if archiving fails."""
         async with self._lock_for(task_id):
             task = await db.get_task(self._conn, task_id)
@@ -213,6 +221,8 @@ class Runner:
                 raise db.TaskNotRunnableError(f"task {task_id} is already archived")
             if await db.get_open_run(self._conn, task_id) is not None:
                 raise db.RunAlreadyActiveError(f"task {task_id} has an active run; stop it first")
+            if before_remove is not None:
+                await before_remove()
             await self._archive(task)
             await db.archive_task(self._conn, task_id)
 

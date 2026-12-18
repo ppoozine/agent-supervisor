@@ -95,6 +95,11 @@ Combined with the section above, a prompt injection in any of these can run comm
   program on your machine can still connect by sending those headers itself, as it can already
   run commands directly. The shell runs as you, with your environment, in the task's worktree; it is
   not sandboxed like the agent.
+- Creating, restarting or deleting a terminal by ID under `/terminals` uses the same board origin
+  check as the WebSocket. Each terminal has a separate process and output buffer. All terminals
+  in a task share its files and run with the same user permissions. IDs are not credentials.
+  Each terminal can retain 256 KiB of output, including sensitive text, in daemon memory after
+  exit. Delete that terminal, restart it, archive the task or stop the daemon to clear its buffer.
 - Ending a shell hangs up its terminal, which reaches the shell and the job in the foreground, and
   after two seconds kills the shell's own process group. A program that ignores the hangup and runs
   in a process group of its own (a background job started with `&`, or anything started with
