@@ -292,6 +292,45 @@ async def test_tasks_started_at_the_same_time_do_not_fight_over_the_fetch(
     assert all((path / "new.txt").exists() for path in paths)
 
 
+async def test_worktree_changes_never_overlap(
+    git_repo: GitRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`worktree prune` can delete the admin directory of a worktree another `worktree add` is still
+    setting up. The window is too short to hit reliably, so check that they never run together."""
+    original = worktree._git
+    running = 0
+    most_at_once = 0
+
+    async def counting_git(cwd: Path, *args: str) -> str:
+        nonlocal running, most_at_once
+        changes_admin = args[0] == "fetch" or args[:2] in {
+            ("worktree", "add"),
+            ("worktree", "prune"),
+            ("worktree", "remove"),
+        }
+        if not changes_admin:
+            return await original(cwd, *args)
+        running += 1
+        most_at_once = max(most_at_once, running)
+        try:
+            # Give another command the chance to start while this one is still running.
+            await asyncio.sleep(0.01)
+            return await original(cwd, *args)
+        finally:
+            running -= 1
+
+    monkeypatch.setattr(worktree, "_git", counting_git)
+    leftover = await make_worktree(git_repo, tmp_path, "task-0")
+
+    await asyncio.gather(
+        *(make_worktree(git_repo, tmp_path, f"task-{number}") for number in range(1, 4)),
+        worktree.prune(git_repo.path),
+        worktree.remove(git_repo.path, leftover),
+    )
+
+    assert most_at_once == 1
+
+
 async def test_diff_shows_only_what_the_branch_changed(git_repo: GitRepo, tmp_path: Path) -> None:
     path = await make_worktree(git_repo, tmp_path)
     (path / "feature.txt").write_text("new\n")
