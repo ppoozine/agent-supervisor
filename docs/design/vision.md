@@ -36,4 +36,4 @@
 - 優先服務單一使用者、本機可信任的 repo 與 GitHub。暫不做雲端代管、多人登入或團隊角色管理。
 - worktree 分開檔案修改，程序仍共用主機資源與使用者權限。使用前先讀[信任模型](../guide/trust-model.md)。
 - 看板反映實際狀態，不能靠拖曳讓 CI 通過。合併由人決定。
-- Terminal 供人操作。接手 agent 本身的互動介面另行評估。先支援現成 agent，完整 IDE 與通用 coding agent 都不在近期範圍。
+- 桌面版提供 Agent Chat、Agent Terminal 與獨立的 Shell。原生 TUI 接手須先驗證各 adapter 的控制與復原能力。先支援現成 agent，完整 IDE 與通用 coding agent 都不在近期範圍。

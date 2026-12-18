@@ -11,31 +11,48 @@
 
 ## 一個視窗裡的工作
 
-以下是資訊配置草圖。假設使用者選了 Reports 的下載任務，正在看 Diff，同時有兩個 shell 在跑。
+[開啟互動原型](mockups/desktop.html) · [淺色截圖](mockups/desktop-light.png) · [操作驗收](phase6-tasks.md) · [桌面殼比較](desktop-evaluation.md)
 
-```text
-┌─────────────────┬──────────────────────────────────────────────────┐
-│ All projects    │ Reports / Download CSV       In review   PR #42 │
-│ Needs you   1   │ task-42 · ~/worktrees/task-42                   │
-│                 ├──────────────────────┬───────────────────────────┤
-│ Reports         │ Chat                 │ Diff    Events    Runs    │
-│  › Download CSV │ You                  │ src/download.ts           │
-│    Export API   │ Handle empty reports │ + if (!rows.length) ...   │
-│                 │                      │                           │
-│ Billing         │ Agent                │                           │
-│    Fix totals   │ Added a test.        │                           │
-│                 ├──────────────────────┴───────────────────────────┤
-│                 │ Terminals   [Server] [Tests]   +    Split       │
-│ Archive         │ Server               │ Tests                     │
-│ Settings        │ $ npm run dev        │ $ npm test                │
-│                 │ Listening on :5173   │ 12 passed                 │
-└─────────────────┴──────────────────────┴───────────────────────────┘
-```
+下載 HTML 後直接用瀏覽器開啟。選取 atlas-web 的 CSV 匯出任務，在右邊核對空報表的測試，底部同時保留開發伺服器與測試結果。點左邊的 Needs you 會切到另一個專案的失敗案例。所有內容均為示範，輸入不會離開分頁。
+
+![深色桌面原型，左側任務清單，中間對話與差異，下方是兩個 Terminal](mockups/desktop.png)
 
 - **找工作**。跨專案總覽沿用四欄看板。側欄切換專案和任務，任務名稱重複時靠專案與路徑辨識。切換後還能回到原本的檢視。
 - **判斷結果**。Chat 標出人、agent、CI、review 與系統來源。Diff 用來驗收，Events 和 Runs 用來追查。直接顯示 API 回傳的欄位與標籤。
 - **親手驗證**。Terminal 可以展開、收起或分割。窄視窗改用分頁，保留選取的工作階段。延續 [Calm 的顏色與字型](ui.md)，焦點、執行中和錯誤都有文字或形狀提示。
 - **鍵盤操作**。提供建立、切換、分割和關閉 Terminal 的操作。焦點在 Terminal 時，Ctrl+C 只送到目前的前景程序。焦點在 Chat 時才處理送出訊息的快捷鍵。
+
+## Artifacts · 跨 agent 的成果檢視器
+
+在 Export reports as CSV 的 Chat 點 **Report preview**。右側 Artifacts 顯示這份報表所屬的任務、run 和 agent。切換 v1 與 v2 檢查空報表是否保留欄名，點 Source 核對 HTML，再切回 Diff 看實作。預覽不影響下面的 Shell。
+
+![報表預覽、來源與版本選擇](mockups/desktop-artifacts.png)
+
+### 哪些能力沿用，哪些由 agsv 提供
+
+- **生成**　沿用現有 agent 產生的檔案。[Claude Code Desktop](https://code.claude.com/docs/en/desktop) 和 [Codex 桌面瀏覽器](https://developers.openai.com/codex/app/browser) 已有各自的預覽操作。需要互動式瀏覽器或進階編輯時，可以繼續使用原工具。
+- **辨識**　agsv 透過 Claude Agent SDK 和 [codex exec 的事件](https://developers.openai.com/codex/noninteractive) 工作。檔案變更不代表它是交付成果，更不代表工具已保留歷史版本。優先沿用 adapter 能可靠提供的成果引用，其餘由人明確選擇任務內的檔案。只有一條路徑時只標示目前內容。
+- **檢視**　agsv 提供相同的任務入口、來源與預覽。只有能取得各版實際內容才顯示版本選單，不用目前 worktree 的檔案冒充過去的版本。如何保存快照、保留多久及是否支援原生引用仍待驗證。
+- **限制**　本次只展示內建的兩版靜態 HTML。原型用空權限 sandbox iframe，禁止腳本與對外載入，Source 用純文字。正式接收任意檔案前須另驗證路徑與符號連結、大小、內容型別、導覽、網路及本機 API 隔離。無法安全顯示時只給純文字或檔案資訊。不在任務頁執行未知程式碼，也不自動啟動開發伺服器。
+
+## 同一個任務的三種操作模式
+
+| 位置 | 輸入送到哪裡 | 適合做什麼 |
+| --- | --- | --- |
+| 上方 Agent Chat | supervisor 管理的 agent session | 追加指示、回顧 CI 與 reviewer 的要求、追蹤自動修復 |
+| 上方 Agent Terminal | 支援的 agent 原生 TUI | 直接用原生快捷鍵、選單和互動提示。原型只模擬控制權，不接受 CLI 指令 |
+| 下方 Shell | 在任務 worktree 開啟的獨立 shell | 執行測試、啟動伺服器與查看 Git 狀態。切換上方介面不會動到這些程序 |
+
+![Agent Terminal 接手示意，底部兩個 Shell 繼續顯示](mockups/desktop-agent-terminal.png)
+
+### 接手與交還的操作提案
+
+1. **先看再接手**。點 Agent Terminal 先看預覽。僅切換檢視不啟動程序、不變更控制權。若有 run 還在執行，必須先等它結束或明確 Stop，確認收尾已停止。
+2. **說明對話能否延續**。同一個仍在運行的 TUI 若能提供另一種檢視，可標成同一 session。結構化 Chat 能否由 CLI 續接，需按 adapter、版本與執行環境驗證。原型的 Simulate takeover 示範複製對話到新 session，原對話保持不變。未驗證支援時隱藏相應操作，不能宣稱已保留上下文。
+3. **一次只有一方能控制 agent**。接手期間暫停該任務的自動派工，Chat 唯讀，底部 Shell 獨立。切換任務或檢視不會交還控制權。共用 worktree 的檔案仍會互相影響。
+4. **明確交還**。結束 TUI 後檢查 Diff 與 Git 狀態，再讓人決定下一步。新 session 的對話不自動寫回原 Chat。交還本身不觸發 run、commit 或 push。若 TUI 異常中斷，先等人確認。
+
+**實作前要驗證**　Claude Code 與 Codex 各自測試原生續接、複製、完全不支援三種情況。確認前一個程序已釋放 session，測試同時收到 CI 失敗、手動送訊息、封存及 daemon 重啟時的互斥與復原。逐項列出工具攔截、輪數與時間限制、費用、事件和發布權限的支援程度。原生 TUI 可能繞過 adapter，不能承諾和受管 run 一樣的防護。無法滿足既有權限與發布規則時先不開放接手。
 
 ## 多 Terminal 的行為
 

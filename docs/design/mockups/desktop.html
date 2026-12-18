@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+  />
+  <title>Agent Supervisor · Desktop preview</title>
+  <style>
+    @layer base {
+      /* Snapshot of the Calm tokens for offline use. */
+      :root {
+        --color-bg: #fbfbfc;
+        --color-sidebar: #f7f7f9;
+        --color-surface: #ffffff;
+        --color-surface-raised: #f4f5f7;
+        --color-border: #e6e8ec;
+        --color-border-strong: #c9cdd5;
+        --color-text: #16181d;
+        --color-text-muted: #5f6672;
+        --color-accent: #4b4fc9;
+        --color-accent-contrast: #ffffff;
+        --color-danger: #b4232f;
+        --color-success: #1e7a45;
+        --color-warning-bg: #fff6e5;
+        --color-you-bubble: #eef0fd;
+        --color-working: #3e63dd;
+        --color-working-text: #2f54c9;
+        --color-needs-you: #e8590c;
+        --color-needs-you-text: #b4410a;
+        --color-in-review: #c99a06;
+        --color-in-review-text: #7a5800;
+        --color-ready: #2f9e5b;
+        --color-ready-text: #1e7a45;
+        --color-archived: #8b919c;
+        --color-archived-text: #5f6672;
+        --color-source-you: #4b4fc9;
+        --color-source-you-text: #4b4fc9;
+        --color-source-agent: #0e7c74;
+        --color-source-agent-text: #0e7c74;
+        --color-source-reviewer: #8e4ec6;
+        --color-source-reviewer-text: #7e3fb8;
+        --color-source-auto: #a35200;
+        --color-source-auto-text: #8f4700;
+        --color-source-system: #6b7280;
+        --color-source-system-text: #5f6672;
+        --color-diff-add-line: #dafbe1;
+        --color-diff-add-num: #aceebb;
+        --color-diff-del-line: #ffebe9;
+        --color-diff-del-num: #ffcecb;
+        --color-diff-hunk-line: #ddf4ff;
+        --color-diff-hunk-num: #b6e3ff;
+        --color-diff-hunk-text: #59636e;
+        --color-diff-num-text: #59636e;
+        --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+      }
+      :root.dark {
+        --color-bg: #0f1115;
+        --color-sidebar: #13161b;
+        --color-surface: #16191f;
+        --color-surface-raised: #1c2027;
+        --color-border: #262a33;
+        --color-border-strong: #3a404b;
+        --color-text: #e6e8ec;
+        --color-text-muted: #9399a5;
+        --color-accent: #8b8ef0;
+        --color-accent-contrast: #0f1115;
+        --color-danger: #f0717a;
+        --color-success: #4cc38a;
+        --color-warning-bg: #2a2112;
+        --color-you-bubble: #23254a;
+        --color-working: #6e8cf0;
+        --color-working-text: #6e8cf0;
+        --color-needs-you: #f28c4b;
+        --color-needs-you-text: #f28c4b;
+        --color-in-review: #e0b93e;
+        --color-in-review-text: #e0b93e;
+        --color-ready: #4cc38a;
+        --color-ready-text: #4cc38a;
+        --color-archived: #8b919c;
+        --color-archived-text: #8b919c;
+        --color-source-you: #8b8ef0;
+        --color-source-you-text: #8b8ef0;
+        --color-source-agent: #3cc0b4;
+        --color-source-agent-text: #3cc0b4;
+        --color-source-reviewer: #b78bea;
+        --color-source-reviewer-text: #b78bea;
+        --color-source-auto: #e0a04a;
+        --color-source-auto-text: #e0a04a;
+        --color-source-system: #8b919c;
+        --color-diff-add-line: #2ea04326;
+        --color-diff-add-num: #3fb9504d;
+        --color-diff-del-line: #f851491a;
+        --color-diff-del-num: #f851494d;
+        --color-diff-hunk-line: #388bfd1a;
+        --color-diff-hunk-num: #0c2d6b;
+        --color-diff-hunk-text: #9198a1;
+        --color-diff-num-text: #9198a1;
+        --color-source-system-text: #8b919c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 13px/1.5 var(--font-sans);
+        color: var(--color-text);
+        background: var(--color-bg);
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: 44px 1fr 26px;
+        --line: 1px solid var(--color-border);
+        --muted: var(--color-text-muted);
+        --pad: 22px;
+        --mono: var(--font-mono);
+      }
+      header,
+      footer,
+      button,
+      .row,
+      .bar,
+      .tabs,
+      .identity,
+      .prompt,
+      .file,
+      .shellTitle {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      header,
+      footer {
+        padding: 0 15px;
+        background: var(--color-sidebar);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      header {
+        border-bottom: var(--line);
+      }
+      footer {
+        border-top: var(--line);
+        font-size: 11px;
+        gap: 17px;
+      }
+      svg {
+        height: 16px;
+        width: 16px;
+        flex: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      button {
+        font: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        color: inherit;
+        padding: 6px 9px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      button:hover {
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+      }
+      button:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--color-accent);
+      }
+      button.selected,
+      .selected:hover {
+        color: var(--color-accent);
+        background: var(--color-you-bubble);
+        font-weight: 600;
+      }
+      b,
+      strong {
+        font-weight: 600;
+      }
+      code,
+      pre {
+        font: 12px/1.7 var(--mono);
+      }
+      code {
+        background: var(--color-surface-raised);
+        border-radius: 4px;
+        padding: 2px 4px;
+      }
+      small,
+      .muted,
+      time {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .end {
+        margin-left: auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .green {
+        color: var(--color-success);
+      }
+      .red {
+        color: var(--color-danger);
+      }
+      .blue {
+        color: var(--color-working-text);
+      }
+      .dot {
+        display: inline-block;
+        border-radius: 100%;
+        background: currentColor;
+        width: 7px;
+        height: 7px;
+        flex: none;
+      }
+    }
+    @layer components {
+      .lights {
+        display: flex;
+        gap: 8px;
+        margin: 0 18px 0 2px;
+      }
+      .lights i {
+        height: 12px;
+        width: 12px;
+        border-radius: 50%;
+        background: var(--color-border-strong);
+      }
+      header .row {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      header b {
+        color: var(--color-text);
+      }
+      #layout {
+        display: grid;
+        grid-template-columns: 238px 1fr;
+        min-height: 0;
+      }
+      #layout.fold {
+        grid-template-columns: 1fr;
+      }
+      .fold aside {
+        display: none;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        overflow: auto;
+        background: var(--color-sidebar);
+        border-right: var(--line);
+        padding: 14px 12px;
+      }
+      .brand {
+        font-size: 15px;
+        letter-spacing: -0.4px;
+        padding: 3px 8px 18px;
+      }
+      .brand svg,
+      .avatar {
+        width: 27px;
+        height: 27px;
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        border-radius: 8px;
+        padding: 4px;
+      }
+      aside button {
+        width: 100%;
+        text-align: left;
+        min-height: 34px;
+      }
+      aside button span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .caption {
+        font-weight: 600;
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 21px 9px 6px;
+      }
+      .group {
+        margin: 2px 0 8px;
+      }
+      .group .folder {
+        font-weight: 550;
+        gap: 6px;
+      }
+      .folder svg:first-child {
+        width: 13px;
+      }
+      .folder[aria-expanded='false'] svg:first-child {
+        transform: rotate(-90deg);
+      }
+      .tasks {
+        margin: 2px 0 0 15px;
+        border-left: var(--line);
+        padding-left: 7px;
+      }
+      .tasks button {
+        font-size: 12.5px;
+        margin: 2px 0;
+        gap: 9px;
+      }
+      .bottom {
+        margin-top: auto;
+        padding-top: 16px;
+      }
+      main {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        min-width: 0;
+        min-height: 0;
+        background: var(--color-surface);
+      }
+      .bar {
+        padding: 15px var(--pad);
+        border-bottom: var(--line);
+        gap: 13px;
+      }
+      h1 {
+        font-size: 18px;
+        letter-spacing: -0.5px;
+        margin: 0;
+        line-height: 1.35;
+      }
+      .pill,
+      .outline {
+        border: var(--line);
+        border-radius: 7px;
+        padding: 5px 10px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .pill {
+        border-radius: 18px;
+        font-weight: 550;
+        background: var(--color-bg);
+        padding: 3px 10px;
+      }
+      .branch {
+        font: 11.5px var(--mono);
+        color: var(--muted);
+        margin-top: 6px;
+        gap: 6px;
+      }
+      .branch svg {
+        height: 13px;
+      }
+      #work {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 47% 53%;
+      }
+      #work > section {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      #review {
+        border-left: var(--line);
+        background: var(--color-bg);
+      }
+      .tabs {
+        height: 42px;
+        flex: none;
+        gap: 18px;
+        padding: 0 var(--pad);
+        border-bottom: var(--line);
+        font-weight: 500;
+        background: var(--color-surface);
+        color: var(--muted);
+      }
+      .tabs button,
+      .tab {
+        height: 100%;
+        border-radius: 0;
+        padding: 0 2px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        border-bottom: 2px solid transparent;
+        font-size: 12px;
+      }
+      .tabs .active {
+        color: var(--color-text);
+        border-bottom-color: var(--color-accent);
+      }
+      .tabs button:hover {
+        color: var(--color-accent);
+        background: transparent;
+      }
+      .artifact-link {
+        width: 100%;
+        border: var(--line);
+        padding: 10px 12px;
+        text-align: left;
+        background: var(--color-bg);
+        white-space: normal;
+      }
+      .artifact-link svg {
+        color: var(--color-accent);
+      }
+      .artifact-link small {
+        display: block;
+      }
+      #review .tabs {
+        overflow-x: auto;
+      }
+      #review .tabs button {
+        flex: none;
+      }
+      #artifactBar {
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        gap: 6px;
+      }
+      #artifactBar button,
+      #artifactBar select {
+        font-size: 12px;
+      }
+      #artifactBar select {
+        padding: 5px;
+        background: var(--color-surface);
+        color: inherit;
+        border: var(--line);
+        border-radius: 6px;
+      }
+      #artifactBar b {
+        overflow-wrap: anywhere;
+      }
+      #artifactPreview,
+      #source {
+        width: 100%;
+        border: var(--line);
+        border-radius: 9px;
+        background: var(--color-surface);
+        height: clamp(300px, 41vh, 550px);
+        overflow: auto;
+      }
+      #source {
+        padding: 12px;
+      }
+      #artifactMeta {
+        margin-bottom: 8px;
+      }
+      @media (max-width: 1150px) {
+        #review .tabs svg {
+          display: none;
+        }
+      }
+      #cli {
+        flex: 1;
+        overflow: auto;
+        padding: var(--pad);
+        background: var(--color-bg);
+      }
+      #cli pre {
+        line-height: 1.9;
+        margin: 18px 0;
+      }
+      #handoff {
+        padding: 12px var(--pad);
+        border-top: var(--line);
+        background: var(--color-surface-raised);
+        font-size: 12px;
+      }
+      #handoff button {
+        margin-top: 9px;
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+      }
+      #thread,
+      #details {
+        overflow: auto;
+        min-height: 0;
+      }
+      #thread {
+        padding: 20px var(--pad);
+        line-height: 1.65;
+        font-size: 13.5px;
+        flex: 1;
+      }
+      .identity {
+        font-size: 12px;
+        gap: 7px;
+      }
+      time {
+        font-weight: 400;
+        font-size: 11px;
+      }
+      .bubble {
+        padding: 10px 14px;
+        border-radius: 13px 3px 13px 13px;
+        background: var(--color-you-bubble);
+        max-width: 87%;
+        margin: 6px 0 22px auto;
+      }
+      .avatar {
+        display: grid;
+        place-items: center;
+        background: var(--color-source-agent);
+        color: var(--color-surface);
+        width: 23px;
+        height: 23px;
+        border-radius: 7px;
+      }
+      .reply {
+        margin: 9px 0 8px;
+      }
+      .action {
+        margin: 14px 0;
+        font-size: 12px;
+        gap: 12px;
+      }
+      .action svg {
+        width: 14px;
+      }
+      .composer {
+        border: 1px solid var(--color-border-strong);
+        border-radius: 12px;
+        margin: 8px var(--pad) 18px;
+        padding: 10px 12px;
+      }
+      .composer textarea {
+        background: transparent;
+        color: inherit;
+        width: 100%;
+        resize: none;
+        font: 13px var(--font-sans);
+        border: none;
+        padding: 2px;
+      }
+      .composer button {
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        padding: 6px;
+      }
+      #details {
+        padding: 15px;
+      }
+      .file {
+        padding: 10px 13px;
+        font: 12px var(--mono);
+        cursor: pointer;
+        background: var(--color-surface-raised);
+      }
+      details {
+        border: var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      details:not([open]) .file svg {
+        transform: rotate(-90deg);
+      }
+      .lines {
+        font: 12px/1.85 var(--mono);
+        overflow: auto;
+        background: var(--color-surface);
+        padding-bottom: 5px;
+      }
+      .lines div {
+        display: flex;
+        white-space: pre;
+        min-width: max-content;
+      }
+      .lines span {
+        display: inline-block;
+        text-align: right;
+        min-width: 34px;
+        font-size: 11px;
+        color: var(--color-diff-num-text);
+        padding-right: 8px;
+        user-select: none;
+      }
+      .lines em {
+        font-style: normal;
+        width: 22px;
+        text-align: center;
+      }
+      .add {
+        background: var(--color-diff-add-line);
+      }
+      .del {
+        background: var(--color-diff-del-line);
+      }
+      .add span {
+        background: var(--color-diff-add-num);
+      }
+      .del span {
+        background: var(--color-diff-del-num);
+      }
+      .hunk {
+        background: var(--color-diff-hunk-line);
+        color: var(--color-diff-hunk-text);
+        padding: 3px 12px;
+      }
+      #terminal {
+        border-top: var(--line);
+        height: clamp(190px, 28vh, 340px);
+        display: grid;
+        grid-template-rows: 39px 1fr;
+        min-height: 0;
+        background: var(--color-bg);
+      }
+      #terminal.big {
+        height: min(60vh, calc(100dvh - 290px));
+      }
+      #terminal.closed {
+        height: 39px;
+      }
+      #terminal.closed #panes {
+        display: none;
+      }
+      #terminal .tabs {
+        height: 39px;
+        gap: 13px;
+      }
+      #termTabs {
+        position: relative;
+        height: 100%;
+        overflow: auto;
+        gap: 14px;
+      }
+      #panes {
+        display: flex;
+        min-height: 0;
+      }
+      .shell {
+        overflow: auto;
+        flex: 1;
+        min-width: 0;
+        border-right: var(--line);
+        padding: 12px 19px;
+        cursor: text;
+      }
+      .shell:last-child {
+        border: none;
+      }
+      .shell.focus {
+        background: var(--color-surface);
+      }
+      .shellTitle {
+        font: 11px var(--mono);
+        color: var(--muted);
+        gap: 7px;
+      }
+      .shellTitle button {
+        padding: 2px;
+      }
+      .shellTitle svg {
+        height: 13px;
+      }
+      pre {
+        margin: 8px 0 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .cursor {
+        display: inline-block;
+        background: var(--color-accent);
+        width: 7px;
+        height: 13px;
+        vertical-align: middle;
+      }
+      #switch {
+        display: none;
+      }
+      @media (max-width: 1150px) {
+        #layout:not(.fold) {
+          grid-template-columns: 202px 1fr;
+        }
+        body {
+          --pad: 14px;
+        }
+        .tabs {
+          gap: 10px;
+        }
+      }
+      @media (max-width: 960px) {
+        #work {
+          grid-template-columns: 1fr;
+        }
+        #switch {
+          display: flex;
+        }
+        #review {
+          border-left: none;
+        }
+        #work:not(.reviewing) #review,
+        #work.reviewing #chat {
+          display: none;
+        }
+        .hideSmall {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        #layout:not(.fold) {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          position: absolute;
+          z-index: 1;
+          top: 44px;
+          bottom: 26px;
+          width: 235px;
+        }
+        header .row,
+        .pill,
+        footer .path,
+        .lights,
+        .optional {
+          display: none;
+        }
+        #terminal .tabs {
+          gap: 6px;
+        }
+        .bar {
+          flex-wrap: wrap;
+          padding: 9px 12px;
+        }
+        h1 {
+          font-size: 15px;
+        }
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <div class="lights"><i></i><i></i><i></i></div>
+      <button id="sidebar" title="Toggle sidebar" data-icon="side"></button>
+      <div class="row"><span id="project"></span> / <b id="crumb"></b></div>
+      <button id="theme" class="end" title="Switch theme" data-icon="sun"></button>
+      <button id="toggle" title="Toggle terminals" data-icon="terminal"></button>
+    </header>
+    <div id="layout">
+      <aside>
+        <div class="row brand"><span data-icon="logo"></span><b>Agent Supervisor</b></div>
+        <button id="needs" data-icon="bell">
+          Needs you <b class="end" style="color: var(--color-needs-you-text)">1</b>
+        </button>
+        <div class="caption">Projects</div>
+        <nav></nav>
+        <div class="bottom">
+          <div class="row muted" style="padding: 9px"><i class="dot green"></i> Local workspace</div>
+        </div>
+      </aside>
+      <main>
+        <div class="bar">
+          <div>
+            <h1></h1>
+            <div class="row branch"><span data-icon="branch"></span><span id="branch"></span></div>
+          </div>
+          <div class="row end pill" id="status"></div>
+          <div class="outline row optional" id="pr"></div>
+          <button id="switch" class="outline">Diff</button>
+        </div>
+        <div id="work">
+          <section id="chat">
+            <div class="tabs">
+              <button id="showChat" data-icon="chat">Agent Chat</button>
+              <button id="showCli" data-icon="terminal">Agent Terminal</button
+              ><small class="end" id="agent"></small>
+            </div>
+            <div id="thread"></div>
+            <div id="cli" hidden>
+              <div class="row"><b id="cliName"></b><small class="end" id="cliState"></small></div>
+              <pre id="cliText"></pre>
+              <div class="row muted" id="cliPrompt">
+                <span class="green">❯</span><i class="cursor"></i> Simulated CLI
+              </div>
+            </div>
+            <div id="handoff" hidden>
+              <div id="notice" aria-live="polite"></div>
+              <button id="transfer"></button>
+            </div>
+            <div class="composer">
+              <textarea aria-label="Draft message" rows="2" placeholder="Ask for a change…"></textarea>
+              <div class="row">
+                <small>Preview · Messages stay in this tab</small
+                ><button class="end" title="Add to demo chat" data-icon="arrow"></button>
+              </div>
+            </div>
+          </section>
+          <section id="review">
+            <div class="tabs">
+              <button data-view="Diff" data-icon="diff">Diff</button>
+              <button data-view="Artifacts" data-icon="code">Artifacts</button>
+              <button data-view="Events" data-icon="pulse">Events</button>
+              <button data-view="Runs" data-icon="clock">Runs</button>
+              <small id="stats" class="end hideSmall"></small>
+            </div>
+            <div id="details"></div>
+          </section>
+        </div>
+        <section id="terminal">
+          <div class="tabs">
+            <span class="row optional" data-icon="terminal">Shell</span>
+            <div class="row" id="termTabs"></div>
+            <button id="new" data-icon="plus" title="New terminal"></button>
+            <button id="split" class="end" data-icon="split" title="Split terminal"></button>
+            <button id="expand" data-icon="expand" title="Resize terminal"></button>
+            <button id="collapse" title="Collapse or restore terminals"></button>
+          </div>
+          <div id="panes"></div>
+        </section>
+      </main>
+    </div>
+    <footer>
+      <span class="row" data-icon="logo">Interactive preview</span><span class="path" id="path"></span
+      ><span class="end">Sample data · No commands executed</span>
+    </footer>
+    <script>
+      const $ = (s) => document.querySelector(s)
+      const icons = {
+        logo: 'M3 7l9-5 9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5',
+        side: 'M3 4h18v16H3z M9 4v16',
+        split: 'M3 4h18v16H3z M12 4v16',
+        sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+        bell: 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20q2 3 4 0',
+        terminal: 'M2 4h20v16H2z M6 9l3 3-3 3m6 0h5',
+        down: 'M6 9l6 6 6-6',
+        folder: 'M2 6h8l2 2h10v12H2z',
+        branch: 'M6 3v13m0 0a2.5 2.5 0 1 0 .1 0M18 8a2.5 2.5 0 1 0 .1 0M18 13q0 6-9 6',
+        pr: 'M5 8v8m0 0a2.5 2.5 0 1 0 .1 0M5 3a2.5 2.5 0 1 0 .1 0M18 16a2.5 2.5 0 1 0 .1 0M18 16V9q0-4-4-4h-3m3-3-3 3 3 3',
+        chat: 'M3 4h18v14H9l-6 4z',
+        arrow: 'M12 20V4m-7 7 7-7 7 7',
+        diff: 'M5 2h14v20H5z M9 8h6m-3-3v6m-3 5h6',
+        pulse: 'M2 12h5l3-8 5 16 3-8h4',
+        clock: 'M12 3a9 9 0 1 0 .1 0M12 7v5l4 2',
+        plus: 'M4 12h16M12 4v16',
+        expand: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',
+        close: 'M6 6l12 12M6 18 18 6',
+        check: 'M4 12l5 5L20 6',
+        code: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+      }
+      const icon = (name) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>'
+      document
+        .querySelectorAll('[data-icon]')
+        .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
+      // All markup below uses fixed sample records. No daemon is contacted.
+      const tasks = [
+        [
+          'atlas-web',
+          'Export reports as CSV',
+          42,
+          'In review',
+          'in-review',
+          'Codex',
+          'Add a CSV download to the reports page. Keep the column headers even when there are no rows.',
+          'The export now uses the visible columns in their current order. Empty reports still download a header row.',
+          'reports/export.ts',
+          'exportCsv',
+          'return rows.join("\\n")',
+          [
+            'const header = columns.join(",")',
+            'const body = rows.map(encodeRow)',
+            'return [header, ...body].join("\\n")',
+          ],
+          'empty report keeps headers',
+        ],
+        [
+          'atlas-web',
+          'Refresh expired sessions',
+          41,
+          'Working',
+          'working',
+          'Claude Code',
+          'Keep users signed in when a token expires.',
+          'I’m checking the retry path against a second expired token.',
+          'auth/session.ts',
+          'getSession',
+          'return session',
+          ['if (expired(session)) return renew()', 'return session'],
+          'expired session',
+        ],
+        [
+          'atlas-web',
+          'Fix empty search state',
+          39,
+          'Ready to merge',
+          'ready',
+          'Codex',
+          'Show a helpful message for an empty search.',
+          'The empty state now suggests a shorter search term.',
+          'search/message.ts',
+          'searchHint',
+          'return ""',
+          ['return "Try a shorter search"'],
+          'empty query',
+        ],
+        [
+          'ledger-api',
+          'Retry failed invoices',
+          28,
+          'Needs you',
+          'needs-you',
+          'Claude Code',
+          'Retry invoice delivery when the provider is unavailable.',
+          'The provider returned 429 during CI. Should retries also respect Retry-After?',
+          'billing/retry.ts',
+          'canRetry',
+          'return status === 503',
+          ['return status >= 500'],
+          'rate limit',
+        ],
+        [
+          'ledger-api',
+          'Add audit timestamps',
+          26,
+          'In review',
+          'in-review',
+          'Codex',
+          'Record when an audit event is created.',
+          'New entries include a UTC timestamp.',
+          'audit/event.ts',
+          'timestamp',
+          'return Date.now()',
+          ['return new Date().toISOString()'],
+          'UTC timestamp',
+        ],
+        [
+          'studio-kit',
+          'Polish keyboard focus',
+          18,
+          'Working',
+          'working',
+          'Codex',
+          'Restore focus after the modal closes.',
+          'I’m checking focus when the trigger has been removed.',
+          'ui/modal.ts',
+          'restoreFocus',
+          'trigger.focus()',
+          ['if (trigger.isConnected) trigger.focus()'],
+          'detached trigger',
+        ],
+      ].map(
+        ([project, title, id, status, color, agent, request, reply, file, fn, old, lines, test]) => ({
+          project,
+          title,
+          id,
+          status,
+          color,
+          agent,
+          request,
+          reply,
+          file,
+          fn,
+          old,
+          lines,
+          test,
+          messages: [],
+          draft: '',
+          version: 2,
+          source: false,
+          cli: false,
+          manual: false,
+          view: 'Diff',
+          sessions: ['Server', 'Tests'],
+          focus: 'Tests',
+          pair: ['Server', 'Tests'],
+          count: 0,
+          closed: false,
+          big: false,
+        }),
+      )
+      let task = tasks[0]
+      const dot = (t) => '<i class="dot" style="color:var(--color-' + t.color + ')"></i>'
+      for (const project of new Set(tasks.map((t) => t.project))) {
+        const group = document.createElement('div')
+        group.className = 'group'
+        group.innerHTML =
+          '<button class="folder" aria-expanded="true">' +
+          icon('down') +
+          icon('folder') +
+          project +
+          '</button><div class="tasks"></div>'
+        const folder = group.firstChild
+        folder.onclick = () => {
+          group.lastChild.hidden = !group.lastChild.hidden
+          folder.setAttribute('aria-expanded', !group.lastChild.hidden)
+        }
+        tasks
+          .filter((t) => t.project === project)
+          .forEach((t) => {
+            const b = document.createElement('button')
+            b.innerHTML = dot(t) + '<span>' + t.title + '</span>'
+            b.title = t.title + ' · ' + t.status
+            b.onclick = () => selectTask(t)
+            t.button = b
+            group.lastChild.append(b)
+          })
+        $('nav').append(group)
+      }
+      function selectTask(t) {
+        task = t
+        tasks.forEach((other) => other.button.classList.toggle('selected', other === t))
+        if (t.button.parentElement.hidden) t.button.parentElement.previousSibling.click()
+        if (innerWidth <= 760) $('#layout').classList.add('fold')
+        $('#project').textContent = t.project
+        $('#crumb').textContent = 'Task #' + t.id
+        $('h1').textContent = t.title
+        $('#branch').textContent = 'agsv/task-' + t.id
+        $('#path').textContent = '~/worktrees/' + t.project + '/task-' + t.id
+        $('#status').innerHTML = dot(t) + t.status
+        $('#pr').innerHTML = icon('pr') + ' PR #' + t.id
+        $('#agent').textContent = t.agent
+        $('textarea').value = t.draft
+        $('#thread').innerHTML =
+          '<div class="identity" style="justify-content:flex-end"><time>10:24 AM</time><b>You</b></div><div class="bubble">' +
+          t.request +
+          '</div>' +
+          '<div class="identity"><span class="avatar">' +
+          icon('code') +
+          '</span><b>' +
+          t.agent +
+          '</b><time>10:26 AM</time></div>' +
+          '<div class="reply">' +
+          t.reply +
+          '</div><div class="row action muted">' +
+          icon('diff') +
+          'Edited <code>' +
+          t.file +
+          '</code></div>' +
+          '<div class="row action ' +
+          (t.id === 28 ? 'red' : 'green') +
+          '">' +
+          icon(t.id === 28 ? 'close' : 'check') +
+          (t.id === 28 ? '1 test failed · Retry limit reached' : 'Tests passed · ' + t.test) +
+          '</div>'
+        if (t.id === 42) {
+          const card = document.createElement('button')
+          card.className = 'artifact-link'
+          card.innerHTML =
+            icon('code') +
+            '<span><b>Report preview</b><small>report.html · 2 versions</small></span><span class="end">Open ↗</span>'
+          card.onclick = () => {
+            t.view = 'Artifacts'
+            t.source = false
+            $('#work').classList.add('reviewing')
+            $('#switch').textContent = 'Agent'
+            review()
+          }
+          $('#thread').append(card)
+        }
+        t.messages.forEach(appendMessage)
+        $('#thread').scrollTop = 0
+        $('#work').classList.remove('reviewing')
+        agentPanel()
+        $('#switch').textContent = t.view
+        review()
+        terminal()
+      }
+      // Render user drafts as text, including markup pasted into the composer.
+      function appendMessage(text) {
+        const div = document.createElement('div')
+        div.className = 'bubble'
+        div.textContent = text
+        $('#thread').append(div)
+        div.scrollIntoView({ block: 'nearest' })
+      }
+      $('textarea').oninput = (e) => (task.draft = e.target.value)
+      $('.composer button').onclick = () => {
+        if (task.manual || task.cli || task.status === 'Working' || !task.draft.trim()) return
+        task.messages.push(task.draft)
+        appendMessage(task.draft)
+        task.draft = $('textarea').value = ''
+      }
+      $('textarea').onkeydown = (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.isComposing)
+          $('.composer button').click()
+      }
+      // Viewing a tab never changes who can write to a task.
+      function agentPanel() {
+        const t = task
+        const busy = t.status === 'Working'
+        for (const [id, selected] of [
+          ['#showChat', !t.cli],
+          ['#showCli', t.cli],
+        ]) {
+          $(id).classList.toggle('active', selected)
+          $(id).setAttribute('aria-pressed', selected)
+        }
+        $('#thread').hidden = t.cli
+        $('#cli').hidden = !t.cli
+        $('.composer').hidden = t.cli || t.manual || busy
+        $('#handoff').hidden = !t.cli && !t.manual && !busy
+        $('#transfer').hidden = busy
+        $('#cliName').textContent = t.agent + ' · ' + t.project
+        $('#cliState').textContent = t.manual ? 'Manual · Demo' : 'Preview only'
+        $('#cliPrompt').hidden = !t.manual
+        $('#cliText').textContent = [
+          '~/worktrees/' + t.project + '/task-' + t.id,
+          '',
+          '❯ ' + t.request,
+          '',
+          '  • Edit  src/' + t.file,
+          '  • Test  ' + t.test + (t.id === 28 ? '  × failed' : '  ✓ passed'),
+          '',
+          t.reply,
+          ...t.messages.map((message) => '❯ ' + message),
+        ].join('\n')
+        $('#notice').textContent = busy
+          ? 'Run in progress. Wait for it to finish or stop it before taking control. Messages are not queued.'
+          : t.manual
+            ? 'Manual control · Automation paused. Returning ends the demo CLI. New CLI history stays separate. No run will start.'
+            : 'Preview a new CLI session with a copy of this chat. Taking control pauses automation and locks Agent Chat.'
+        $('#transfer').textContent = t.manual ? 'End demo CLI and return to Chat' : 'Simulate takeover'
+      }
+      $('#showCli').onclick = () => {
+        task.cli = true
+        agentPanel()
+      }
+      $('#showChat').onclick = () => {
+        task.cli = false
+        agentPanel()
+      }
+      $('#transfer').onclick = () => {
+        if (task.status === 'Working') return
+        task.manual = !task.manual
+        task.cli = task.manual
+        agentPanel()
+      }
+      // The fixture is self-contained. Never interpolate user or agent content here.
+      function report(version) {
+        const colors = getComputedStyle(document.documentElement)
+        const token = (name) => colors.getPropertyValue('--color-' + name).trim()
+        const counts = [18, 30, 23, 35, 42, 31, 45]
+        const graph = counts
+          .map(
+            (n, i) =>
+              '<div><b>' + n + '</b><i style="height:' + n * 2 + 'px"></i>' + 'MTWTFSS'[i] + '</div>',
+          )
+          .join('')
+        return `<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Weekly exports</title>
+<style>
+body {font:13px system-ui;margin:20px;color:${token('text')};background:${token('surface')}}
+small {color:${token('text-muted')}}
+h1 {font-size:21px;margin:6px 0}
+section {display:flex;align-items:end;gap:4%;margin:16px 0}
+section div {flex:1;text-align:center;font-size:11px}
+i {display:block;background:${token('accent')};border-radius:4px 4px 0 0;margin:5px 0}
+table {width:100%;border-collapse:collapse;font:12px monospace}
+th,td {padding:7px;text-align:left;border-bottom:1px solid ${token('border')}}
+</style>
+<small>ATLAS / REPORTS · DEC 7–13</small>
+<h1>224 exports</h1>
+<small>Weekly total · CSV downloads</small>
+<section>${graph}</section>
+<b>Empty report</b>
+${version === 2 ? '<table><tr><th>ID</th><th>Date</th><th>Exports</th></tr></table><p><small>0 rows · Column headers preserved</small></p>' : '<p><small>0 rows · No headers in exported file</small></p>'}`
+      }
+      function artifacts(panel) {
+        if (task.id !== 42) {
+          panel.innerHTML = '<p class="muted">No artifacts for this task yet.</p>'
+          return
+        }
+        panel.innerHTML =
+          '<div class="row" id="artifactBar"><b>report.html</b><select aria-label="Artifact version"><option value="2">v2 · Latest</option><option value="1">v1</option></select><button class="end" id="previewMode">Preview</button><button id="sourceMode">Source</button></div><div class="muted" id="artifactMeta"></div><div id="artifactBody"></div>'
+        const versions = $('#artifactBar select')
+        versions.value = String(task.version)
+        function render() {
+          $('#artifactMeta').textContent =
+            task.agent +
+            ' · Task #' +
+            task.id +
+            ' · Run 1 · ' +
+            (task.version === 2 ? 'Headers preserved' : 'Initial draft')
+          $('#sourceMode').classList.toggle('selected', task.source)
+          $('#previewMode').classList.toggle('selected', !task.source)
+          const html = report(task.version)
+          const body = $('#artifactBody')
+          if (task.source) {
+            const pre = document.createElement('pre')
+            pre.id = 'source'
+            pre.textContent = html
+            body.replaceChildren(pre)
+          } else {
+            const frame = document.createElement('iframe')
+            frame.id = 'artifactPreview'
+            frame.title = 'Report preview'
+            frame.setAttribute('sandbox', '')
+            frame.srcdoc = html
+            body.replaceChildren(frame)
+          }
+        }
+        versions.onchange = () => {
+          task.version = Number(versions.value)
+          render()
+        }
+        $('#previewMode').onclick = () => {
+          task.source = false
+          render()
+        }
+        $('#sourceMode').onclick = () => {
+          task.source = true
+          render()
+        }
+        render()
+      }
+      function review() {
+        const t = task,
+          panel = $('#details')
+        document
+          .querySelectorAll('[data-view]')
+          .forEach((b) => b.classList.toggle('active', b.dataset.view === t.view))
+        $('#stats').innerHTML =
+          t.view === 'Diff'
+            ? '<b class="green">+' + (t.lines.length + 3) + '</b> &nbsp; <b class="red">−1</b>'
+            : ''
+        panel.scrollTop = 0
+        if (t.view === 'Artifacts') return artifacts(panel)
+        if (t.view !== 'Diff') {
+          const events =
+            t.view === 'Runs'
+              ? ['#1 · Initial task · ' + t.agent, t.status]
+              : ['Task created', 'Worktree prepared', 'Edited ' + t.file, 'Opened PR #' + t.id, t.status]
+          panel.innerHTML = events
+            .map((e, i) => '<p class="row"><time>10:' + (24 + i) + '</time>' + e + '</p>')
+            .join('')
+          return
+        }
+        function file(path, rows, from) {
+          let a = from,
+            b = from
+          const body = rows
+            .map((r) => {
+              const sign = r[0]
+              return (
+                '<div class="' +
+                (sign === '+' ? 'add' : sign === '-' ? 'del' : '') +
+                '"><span>' +
+                (sign === '+' ? '' : a++) +
+                '</span><span>' +
+                (sign === '-' ? '' : b++) +
+                '</span><em>' +
+                sign +
+                '</em>' +
+                r.slice(1) +
+                '</div>'
+              )
+            })
+            .join('')
+          return (
+            '<details open><summary class="file">' +
+            icon('down') +
+            'src/' +
+            path +
+            '</summary><div class="lines"><div class="hunk">@@ -' +
+            from +
+            ',' +
+            (a - from) +
+            ' +' +
+            from +
+            ',' +
+            (b - from) +
+            ' @@</div>' +
+            body +
+            '</div></details>'
+          )
+        }
+        panel.innerHTML =
+          file(
+            t.file,
+            [
+              ' export function ' + t.fn + '(' + (t.id === 42 ? 'rows, columns' : '') + ') {',
+              '-  ' + t.old,
+              ...t.lines.map((l) => '+  ' + l),
+              ' }',
+            ],
+            12,
+          ) +
+          file(
+            t.file.replace('.ts', '.test.ts'),
+            [
+              '+it("' + t.test + '", () => {',
+              t.id === 42
+                ? '+  expect(exportCsv([], ["ID"])).toBe("ID")'
+                : '+  expect(' + t.fn + ').toBeDefined()',
+              '+})',
+            ],
+            31,
+          )
+        panel.scrollTop = 0
+      }
+      document.querySelectorAll('[data-view]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            task.view = b.dataset.view
+            review()
+          }),
+      )
+      // Pane visibility and session lifetime are independent in this preview.
+      const narrow = matchMedia('(max-width:760px)')
+      function terminal() {
+        $('#split').hidden = narrow.matches
+        $('#new').title = narrow.matches ? 'New terminal tab' : 'New terminal'
+
+        const t = task
+        $('#terminal').className = t.closed ? 'closed' : t.big ? 'big' : ''
+        $('#collapse').innerHTML = icon('down')
+        $('#collapse').style.transform = t.closed ? 'rotate(180deg)' : ''
+        $('#termTabs').replaceChildren()
+        $('#panes').replaceChildren()
+        for (const name of t.sessions) {
+          const tab = document.createElement('button')
+          tab.textContent = name
+          tab.classList.toggle('active', name === t.focus)
+          tab.onclick = () => {
+            if (!t.pair.includes(name)) t.pair[t.pair.indexOf(t.focus)] = name
+            t.focus = name
+            t.closed = false
+            terminal()
+          }
+          $('#termTabs').append(tab)
+          if (t.focus === name) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+        const prompt =
+          '<span class="green">❯</span> ' +
+          t.project +
+          ' <span style="color:var(--color-accent)">git:(agsv/task-' +
+          t.id +
+          ')</span> '
+        for (const name of narrow.matches && t.focus ? [t.focus] : t.pair) {
+          const shell = document.createElement('div')
+          shell.className = 'shell' + (t.focus === name ? ' focus' : '')
+          const output =
+            name === 'Server'
+              ? 'npm run dev\n\n  <b class="green">VITE</b>  ready in 214 ms\n  <span class="green">➜</span>  Local:   <span class="blue">http://localhost:5173/</span>\n  <span class="muted">➜  press h + enter to show help</span>'
+              : name === 'Tests'
+                ? 'npm test\n\n' +
+                  (t.id === 28 ? '<b class="red"> FAIL </b>' : '<b class="green"> PASS </b>') +
+                  ' src/' +
+                  t.file.replace('.ts', '.test.ts') +
+                  '\n Tests  ' +
+                  (t.id === 28 ? '<b class="red">1 failed</b>' : '<b class="green">12 passed</b>') +
+                  ' · 348 ms\n\n' +
+                  prompt
+                : ''
+          shell.innerHTML =
+            '<div class="shellTitle"><i class="dot ' +
+            (name === t.focus ? 'green' : '') +
+            '"></i>' +
+            name +
+            ' · zsh<button class="end" title="Close ' +
+            name +
+            '">' +
+            icon('close') +
+            '</button></div><pre>' +
+            prompt +
+            output +
+            (name === t.focus ? '<i class="cursor"></i>' : '') +
+            '</pre>'
+          shell.onclick = () => {
+            if (name !== t.focus) {
+              t.focus = name
+              terminal()
+            }
+          }
+          shell.querySelector('button').onclick = (e) => {
+            e.stopPropagation()
+            t.sessions = t.sessions.filter((x) => x !== name)
+            t.pair = t.pair.filter((x) => x !== name)
+            if (!t.pair.length) t.pair = t.sessions.slice(0, 1)
+            if (t.focus === name) t.focus = t.pair[0]
+            terminal()
+          }
+          $('#panes').append(shell)
+        }
+        if (!t.sessions.length)
+          $('#panes').innerHTML = '<button onclick="addShell(false)">+ New terminal</button>'
+      }
+      function addShell(split) {
+        const t = task,
+          name = 'Shell ' + ++t.count
+        t.sessions.push(name)
+        t.pair = split && t.focus ? [t.focus, name] : [name]
+        t.focus = name
+        t.closed = false
+        terminal()
+      }
+      $('#new').onclick = () => addShell(false)
+      $('#split').onclick = () => addShell(true)
+      $('#expand').onclick = () => {
+        task.closed = false
+        task.big = !task.big
+        terminal()
+      }
+      $('#toggle').onclick = $('#collapse').onclick = () => {
+        task.closed = !task.closed
+        terminal()
+      }
+      $('#theme').onclick = () => {
+        document.documentElement.classList.toggle('dark')
+        if (task.view === 'Artifacts') review()
+      }
+      $('#needs').onclick = () => selectTask(tasks[3])
+      $('#sidebar').onclick = () => $('#layout').classList.toggle('fold')
+      $('#switch').onclick = (e) =>
+        (e.target.textContent = $('#work').classList.toggle('reviewing') ? 'Agent' : task.view)
+      narrow.onchange = () => {
+        $('#layout').classList.toggle('fold', narrow.matches)
+        terminal()
+      }
+      document.documentElement.classList.toggle(
+        'dark',
+        matchMedia('(prefers-color-scheme:dark)').matches,
+      )
+      selectTask(task)
+    </script>
+  </body>
+</html>
