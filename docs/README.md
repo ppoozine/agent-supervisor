@@ -1,51 +1,37 @@
-# Documentation
+# agent-supervisor
 
-## For users and adapter authors (English)
+**產品方向**　以桌面應用程式為主要入口。在同一個工作空間切換專案、指揮多個 coding agent、開多個 Terminal，從提出目標一路做到驗收 PR。
 
-| Document | What it covers |
+**目前進度**　階段 0–5 已完成。公開版 `v0.4.0` 使用本機 Web 看板，每個任務有一個 Shell。階段 6 尚未開始，桌面版、多 Terminal 和主 agent 都在規劃中。
+
+## Using agsv today
+
+Start with [installation and quick start](../README.md). The guides cover the current implementation on this branch. For a released version, use the docs at its Git tag.
+
+| I want to… | Guide |
 | --- | --- |
-| [guide/usage.md](guide/usage.md) | The board's columns and labels, the config file, every limit |
-| [guide/trust-model.md](guide/trust-model.md) | What is and is not protected, and the known limitations |
-| [guide/adapters.md](guide/adapters.md) | Writing an adapter for another coding agent |
-| [guide/http-api.md](guide/http-api.md) | The HTTP API the board uses |
+| Run a task, read the board or change limits | [Usage](guide/usage.md) |
+| Understand what can access my files and credentials | [Trust model and known limitations](guide/trust-model.md) |
+| Add an agent | [Adapter development](guide/adapters.md) |
+| Build a client for the local daemon | [HTTP API](guide/http-api.md) |
 
-## Design documents (Traditional Chinese)
+## 規劃產品
 
-Everything else in this directory is in Traditional Chinese. You do not need it to use
-agent-supervisor or to write an adapter; the English guides above are complete on their own. A
-machine translation is usually enough to follow it.
-
-### `design/`: how it works now
-
-Start here. These describe the current version and are kept up to date.
-
-| Document | What it is |
+| 問題 | 從這裡讀 |
 | --- | --- |
-| [design/vision.md](design/vision.md) | What the project is for, what it will not do, and how it differs from similar tools |
-| [design/roadmap.md](design/roadmap.md) | The phases: what is done, what comes next, and what each one must achieve |
-| [design/spec.md](design/spec.md) | The specification: database tables, the run lifecycle, the board, automatic fixes and their limits, review comments, merge conflicts, recovery, the API, the adapter interface |
-| [design/decisions.md](design/decisions.md) | Every decision still in effect, grouped by topic, plus open questions and known issues |
-| [design/diagrams.md](design/diagrams.md) | Architecture and flow diagrams (Mermaid) |
-| [design/ui.md](design/ui.md) | The interface: every screen, where each message comes from, colors and tokens; [design/mockups/](design/mockups/) has a static HTML mockup and a screenshot of each screen |
-| [design/claude-sdk-notes.md](design/claude-sdk-notes.md) | Research and tests of the Claude Agent SDK: streaming, sessions, limits, permissions |
-| [design/codex-notes.md](design/codex-notes.md) | Research and tests of the Codex CLI: `codex exec`, its JSON events, sandbox, resuming |
+| 為誰做？Orca 和 Agent Orchestrator 各提供什麼靈感？ | [產品願景](design/vision.md) |
+| 桌面上怎麼派工、查看變更、同時操作多個 Terminal？ | [桌面工作空間](design/desktop.md) |
+| 先做什麼？怎樣才算完成？ | [路線圖與驗收標準](design/roadmap.md) |
+| 哪些已決定，哪些還需要評估？ | [現行決策、待決事項與已知問題](design/decisions.md) |
 
-### `history/`: how it got here
+## 維護現有系統
 
-| Document | What it is |
-| --- | --- |
-| [history/decision-log.md](history/decision-log.md) | The full decision log: each decision, the options not taken, and why. Append-only, so it also holds decisions that were later overturned; `design/decisions.md` lists the ones in effect |
-| [history/dogfooding.md](history/dogfooding.md) | Problems and ideas from using agent-supervisor to build itself: what happened, the impact, and where each one went |
-| [history/plans/](history/plans/) | Records of planning discussions: making the project public (`09`), and the plan after `0.3` (`11`), including a look at how Agent Orchestrator handles the same problems |
+- [行為規格](design/spec.md) 定義資料、run、狀態推導、自動處理、權限、復原、API 與 adapter。[架構與流程圖](design/diagrams.md) 可用來追蹤一次執行。
+- [Web 介面](design/ui.md) 與[畫面草稿](design/mockups/) 記錄階段 5 的操作、訊息來源、顏色與排版。
+- [Claude Agent SDK](design/claude-sdk-notes.md) 和 [Codex CLI](design/codex-notes.md) 記錄 adapter 調查與實測，包括尚未驗證的限制。
 
-### Task sheets
+## 追溯與更新
 
-Coding agents work on one task at a time. For direct requests, the agent plans the work, implements
-it, opens a PR and follows up on CI. The maintainer decides major product and architecture questions
-and merges each PR before the next task starts. For tasks assigned through agsv, the supervisor
-handles commits, pushes and PR creation.
+[決策紀錄](history/decision-log.md) 只新增，保留當時的理由與替代方案。[歷次規劃](history/plans/) 收錄開源與功能取捨，[實際使用紀錄](history/dogfooding.md) 追蹤用 agsv 開發自己時遇到的問題。
 
-Task sheets are deleted once their phase is done. The ones for phases 1 to 4 are in the
-[`v0.3.0` tag](https://github.com/ppoozine/agent-supervisor/tree/v0.3.0/docs), and the one for
-phase 5 in [commit `7161359`](https://github.com/ppoozine/agent-supervisor/blob/7161359/docs/design/phase5-tasks.md).
-The sheet for phase 6 is written when that phase starts.
+階段開始時才寫任務單，完成後移除。舊任務單見[階段 1–4](https://github.com/ppoozine/agent-supervisor/tree/v0.3.0/docs) 和[階段 5](https://github.com/ppoozine/agent-supervisor/blob/7161359/docs/design/phase5-tasks.md)。本 repo 的開發與 PR 流程見 [AGENTS.md](../AGENTS.md)。

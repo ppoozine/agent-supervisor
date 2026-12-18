@@ -1,4 +1,6 @@
-# 介面
+# Web 看板介面
+
+> 本頁描述本機 Web 版。桌面應用程式與多 Terminal 的目標行為見[桌面工作空間](desktop.md)。
 
 最後更新：2026-11-23
 
@@ -321,7 +323,7 @@ Reviewer 泡泡的底色與邊框、diff 的行、各種淡底色用 `color-mix(
 
 | 東西 | 位置 | 這個階段的樣子 |
 | --- | --- | --- |
-| 主 agent | 側欄 Projects 標題旁的小膠囊「✦ Main agent」，只有一個（原本每個專案底下各一行，太雜） | 淡色、不能按，滑過去顯示「Plan with main agent · Coming in 0.5」 |
+| 主 agent | 側欄 Projects 標題旁的小膠囊「✦ Main agent」，只有一個（原本每個專案底下各一行，太雜） | 淡色、不能按，滑過去顯示「Plan with main agent · Coming in 0.5」（舊排程提示，現行規劃見[路線圖](roadmap.md)） |
 
 ## 需要新增的 API
 

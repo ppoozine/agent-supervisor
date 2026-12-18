@@ -1,17 +1,19 @@
-# 規格
+# 現行規格
+
+> 本頁描述本機 Web 版。桌面應用程式與多 Terminal 的目標行為見[桌面工作空間](desktop.md)。
 
 最後更新：2026-11-22
 
-目前的行為（`0.4`）以這份為準：資料表、run 的生命週期、看板、自動處理與上限、留言、衝突、復原、API、adapter 介面。各條規則的理由在 `../history/decision-log.md`，依主題的摘要在 `decisions.md`；之後的功能見 `roadmap.md`。
+目前分支的行為以這份為準：資料表、run 的生命週期、看板、自動處理與上限、留言、衝突、復原、API、adapter 介面。各條規則的理由在 `../history/decision-log.md`，依主題的摘要在 `decisions.md`；之後的功能見 `roadmap.md`。
 
-**目前不做的**（各自排在 roadmap 的哪一階段見 `roadmap.md`）
+**尚未提供的功能**（部分列入[路線圖](roadmap.md)）
 
 - 主 agent 自動拆任務、同時執行數上限
 - 回覆 PR 上的留言、把留言標成已解決、在看板內合併 PR
 - 從 issue 自動建任務、webhook
 - 互動式的人工核准關卡、container sandbox
 - 直接打 endpoint 的 agent
-- 桌面安裝檔、多人與登入
+- 桌面安裝檔、同一任務的多個 Terminal、多人與登入
 
 ## 架構
 
