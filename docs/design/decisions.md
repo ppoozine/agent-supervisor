@@ -1,6 +1,6 @@
 # 現行的設計決定
 
-最後更新：2026-11-23
+最後更新：2026-12-18
 
 目前仍然有效的決定，依主題整理，每條一兩句。括號裡是 `../history/decision-log.md` 的編號，想知道當時考慮過什麼、為什麼沒選其他方案，去那裡查。被推翻的決定不列在這裡。
 
@@ -13,7 +13,7 @@
 - SQLite，不用 ORM；全程一條連線，所有寫入由 `db.py` 的一把鎖排隊，交給外部的讀取也先拿鎖（6、78、98）。
 - 加欄位時在啟動時用 `PRAGMA table_info` 檢查並補上；讀任務時略過不認得的欄位（127、133）。
 - GitHub 的狀態用輪詢（30 秒），不用 webhook（7）。
-- 前端 React + Vite + TypeScript，樣式用 Tailwind；不裝路由與資料抓取的套件，元件庫要用時再提出；Shell 會加 xterm.js（109、175）。
+- 前端 React + Vite + TypeScript，樣式用 Tailwind；不裝路由與資料抓取的套件，元件庫要用時再提出；Shell 使用 xterm.js（109、175）。
 - Tailwind 4.3 經 `@tailwindcss/vite` 接上，Preflight 已開啟，tokens 寫在 `@theme`；手寫的 CSS 放進 layer。設定頁與對話框的舊樣式暫時隔離在 `legacy.css`，任務 23 刪掉（181、185）。
 - daemon 在 `/` 提供 build 好的前端（`src/agent_supervisor/web_dist`），API 都在 `/api` 底下；開發時 Vite 把 `/api` 轉給 daemon（110、111、163）。
 - 支援 macOS 與 Linux，不支援 Windows（144）。
@@ -116,7 +116,7 @@
 - 視覺方向是 A · Calm：中性色為主、只有一個靛藍強調色、細邊框不用陰影；字型用 Inter 與 JetBrains Mono，但不從網路載入（186）。
 - Chat 左右分邊：你的訊息靠右，agent 與 reviewer 靠左，系統與自動的事件置中（187）。連續三個以上的動作收成一行摘要；agent 訊息用自己寫的小轉換器照 markdown 顯示，不設 HTML（198）。
 - Diff 照 GitHub 的排法（舊／新行號、符號欄）與 Primer 的 `diffBlob` 色票；頁首只顯示有意義的狀態，Stop 只在 run 執行中出現；側欄分區、專案有圖示、任務掛在導引線上（198）。
-- Shell：WebSocket 加 xterm.js，新增 `websockets` 與 `@xterm/xterm`、`@xterm/addon-fit`（195）。每個任務一個 shell，離開頁面後繼續跑、重連時送最近的輸出；Restart、封存、daemon 停止時關掉；輸入不記進事件（196）。WebSocket 只接受看板自己的頁面（`Origin` 存在且等於 `Host`），Vite proxy 只改寫 dev server 自己頁面的連線；用 `os.login_tty` 的啟動器讓 shell 有控制終端機（197）。
+- Shell：WebSocket 加 xterm.js，新增 `websockets` 與 `@xterm/xterm`、`@xterm/addon-fit`（195）。目前 Web 版每個任務一個 shell（桌面規劃見第 204 筆），離開頁面後繼續跑、重連時送最近的輸出；Restart、封存、daemon 停止時關掉；輸入不記進事件（196）。WebSocket 只接受看板自己的頁面（`Origin` 存在且等於 `Host`），Vite proxy 只改寫 dev server 自己頁面的連線；用 `os.login_tty` 的啟動器讓 shell 有控制終端機（197）。
 - Archive 是獨立的畫面（`#/archive`，表格、依結果篩選、搜尋）；看板與 Archive 共用專案篩選，記在 `localStorage`。側欄在看板列出各專案進行中的任務，在 Archive 只列專案（188）。
 - 設定頁只能看不能改：Agents、GitHub、Projects、Usage、Limits and permissions（189）。最後一區用唯讀的 `GET /api/config`：只回畫面要用的欄位與 daemon 實際讀的設定檔路徑；兩個次數上限是常數，標成「fixed」（194）。
 
@@ -136,15 +136,15 @@
 - 一次做一個任務，由使用者合併 PR 後才開始下一個（150、202）。直接交辦的任務預設採用 Auto Mode，agent 自行規劃、實作、審查、開 PR 並追蹤及修復 CI。重大產品與架構決策、擴大範圍及明訂需確認的事項由使用者決定。透過 agsv 派工時仍由 supervisor 負責提交與發布（192）。
 - 給 agent 的專案指示只寫在 `AGENTS.md`，`CLAUDE.md` 匯入它；agent-supervisor 開在這個 repo 的任務，agent 不 commit、不 push（184）。
 - 用 agsv 開發 agsv 時碰到的操作問題與改進點記在 `../history/dogfooding.md`，定期挑出來排進任務（191）。
-- 階段的順序見 `roadmap.md`（174）。主 agent 拆完要人確認才派工（177）。
-- 文件分成 `design/`（現在的樣子）、`history/`（決策紀錄與規劃的過程）、`guide/`（對外的英文文件）；任務單在階段做完後刪掉，舊版在 git 的 tag 裡（179）。
+- [路線圖](roadmap.md) 改以桌面版為主。階段 6 先做多專案工作空間與多 Terminal，階段 7 再做主 agent 與排隊（203，調整 174、177 的順序）。主 agent 拆完仍要人確認才派工。
+- 文件分成 `design/`（現行規格與產品規劃分開標示）、`history/`（決策紀錄與規劃的過程）、`guide/`（對外的英文文件）；任務單在階段做完後刪掉，舊版在 git 的 tag 裡（179）。
 
 ## 尚未決定
 
 **階段 5 之後**
-- 桌面殼用 Tauri 還是 Electron；要不要申請 Apple Developer 帳號（階段 7）
-- Shell 的指令要不要記進事件紀錄、一個任務能不能開多個 shell（階段 5）
-- 主 agent 開任務的方式、同時執行數上限的預設值（階段 6）
+- 桌面殼用 Tauri 還是 Electron、是否申請 Apple Developer 帳號、首批支援平台與 daemon 的關閉方式（階段 6）
+- 多 Terminal 的資源上限與布局恢復範圍、要不要支援專案層級的 Terminal（階段 6）
+- 主 agent 開任務的方式、同時執行數上限的預設值（階段 7）
 - 什麼才算 `1.0`；多人使用與登入要不要做（階段 7 之後）
 - 看板內合併時，合併方式（merge / squash / rebase）要不要可選（階段 8）
 
