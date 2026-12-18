@@ -11,26 +11,11 @@
 
 ## 一個視窗裡的工作
 
-以下是資訊配置草圖。假設使用者選了 Reports 的下載任務，正在看 Diff，同時有兩個 shell 在跑。
+[開啟互動原型](mockups/desktop.html) · [淺色截圖](mockups/desktop-light.png) · [操作驗收](phase6-tasks.md) · [桌面殼比較](desktop-evaluation.md)
 
-```text
-┌─────────────────┬──────────────────────────────────────────────────┐
-│ All projects    │ Reports / Download CSV       In review   PR #42 │
-│ Needs you   1   │ task-42 · ~/worktrees/task-42                   │
-│                 ├──────────────────────┬───────────────────────────┤
-│ Reports         │ Chat                 │ Diff    Events    Runs    │
-│  › Download CSV │ You                  │ src/download.ts           │
-│    Export API   │ Handle empty reports │ + if (!rows.length) ...   │
-│                 │                      │                           │
-│ Billing         │ Agent                │                           │
-│    Fix totals   │ Added a test.        │                           │
-│                 ├──────────────────────┴───────────────────────────┤
-│                 │ Terminals   [Server] [Tests]   +    Split       │
-│ Archive         │ Server               │ Tests                     │
-│ Settings        │ $ npm run dev        │ $ npm test                │
-│                 │ Listening on :5173   │ 12 passed                 │
-└─────────────────┴──────────────────────┴───────────────────────────┘
-```
+下載 HTML 後直接用瀏覽器開啟。選取 atlas-web 的 CSV 匯出任務，在右邊核對空報表的測試，底部同時保留開發伺服器與測試結果。點左邊的 Needs you 會切到另一個專案的失敗案例。所有內容均為示範，輸入不會離開分頁。
+
+![深色桌面原型，左側任務清單，中間對話與差異，下方是兩個 Terminal](mockups/desktop.png)
 
 - **找工作**。跨專案總覽沿用四欄看板。側欄切換專案和任務，任務名稱重複時靠專案與路徑辨識。切換後還能回到原本的檢視。
 - **判斷結果**。Chat 標出人、agent、CI、review 與系統來源。Diff 用來驗收，Events 和 Runs 用來追查。直接顯示 API 回傳的欄位與標籤。
