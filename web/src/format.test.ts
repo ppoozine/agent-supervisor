@@ -72,8 +72,6 @@ test('the limits read as label and value, with the built-in ones marked', () => 
   const rows = settingRows({
     config_path: '/c.toml',
     limits: {
-      task_cost_limit_usd: 1000,
-      task_token_limit: 500_000_000,
       max_turns_per_run: 200,
       run_timeout_seconds: 5400,
       max_ci_fix_attempts: 3,
@@ -85,8 +83,6 @@ test('the limits read as label and value, with the built-in ones marked', () => 
   })
   const value = (label: string) => rows.find((row) => row.label === label)
 
-  expect(value('Cost limit per task')?.value).toBe('$1000.00')
-  expect(value('Token limit per task')?.value).toBe('500,000,000')
   expect(value('Time per run')?.value).toBe('1.5 h')
   expect(value('Notify when a task needs you')?.value).toBe('off')
   expect(value('Network for agents')?.value).toBe('not allowed')

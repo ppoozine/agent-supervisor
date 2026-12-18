@@ -120,7 +120,7 @@ SQLite，四張表。
 | `success` | agent 正常結束這一輪 |
 | `error` | agent 或 adapter 出錯，或收尾時 push、開 PR 失敗 |
 | `stopped` | 使用者按了 Stop，或 PR 被合併、關閉時由 Poller 中止 |
-| `limit_reached` | 這一輪撞到輪數、花費或執行時間上限 |
+| `limit_reached` | 這一輪撞到輪數或執行時間上限 |
 | `interrupted` | daemon 在 run 執行中被關掉或當掉 |
 
 ### events
@@ -218,7 +218,7 @@ PR 被合併或關閉時如果還有 run 在執行，Poller 會中止那個 run�
 | 欄位 | 條件 |
 | --- | --- |
 | Working | 有 run 正在執行；或符合「留言回饋條件」「解衝突條件」「自動修復條件」其中之一、正在等 Dispatcher 接手 |
-| Needs you | 最後一次 run 的 `exit_status` 不是 `success`；或最後一次 run 是 `success` 但任務沒有 PR（agent 沒有產生任何變更）；或還有沒處理的 review 意見卻不符合留言回饋條件；或 PR 有衝突卻不符合解衝突條件；或 CI 失敗但不符合自動修復條件（含已達修復上限、累計花費超過上限） |
+| Needs you | 最後一次 run 的 `exit_status` 不是 `success`；或最後一次 run 是 `success` 但任務沒有 PR（agent 沒有產生任何變更）；或還有沒處理的 review 意見卻不符合留言回饋條件；或 PR 有衝突卻不符合解衝突條件；或 CI 失敗但不符合自動修復條件（含已達修復上限） |
 | Ready to merge | PR 開著、CI 通過、確定沒有衝突（`merge_state` 是 `clean`），且（專案不要求 review，或 review 已核准） |
 | In review | 其餘 PR 開著的情況：CI 進行中、PR 上沒有任何 CI 檢查、CI 通過但還不知道有沒有衝突（標籤 `Checking mergeability`），或 CI 通過但還在等審查 |
 
@@ -226,23 +226,22 @@ PR 被合併或關閉時如果還有 run 在執行，Poller 會中止那個 run�
 
 ## 自動修復條件與防迴圈
 
-**自動修復條件**是一個純函式，`status.py` 與 Dispatcher 共用同一份，九條全部成立才算符合：
+**自動修復條件**是一個純函式，`status.py` 與 Dispatcher 共用同一份，八條全部成立才算符合：
 
 1. `head_sha` 上的所有 CI 檢查都已結束，且至少一個失敗
 2. `head_sha` 不等於 `last_handled_head_sha`
 3. `ci_fix_attempts` 小於 3
-4. 任務的剩餘預算大於零：花費上限減去累計 `cost_usd`，以及 token 上限減去累計 token 數，兩者都要大於零（從最近一次人介入起累計，見「防無限迴圈」第 3 條）
-5. 沒有 run 正在執行
-6. PR 開著，任務未封存
-7. 最後一次 run 的 `exit_status` 是 `success`
-8. 沒有還沒處理的 review 意見（定義見「Review 留言回饋」）
-9. PR 沒有衝突（`merge_state` 不是 `conflicting`）
+4. 沒有 run 正在執行
+5. PR 開著，任務未封存
+6. 最後一次 run 的 `exit_status` 是 `success`
+7. 沒有還沒處理的 review 意見（定義見「Review 留言回饋」）
+8. PR 沒有衝突（`merge_state` 不是 `conflicting`）
 
-第 7 條的用意：使用者按了 Stop、run 被中斷、出錯或撞到上限之後，不會再自動開新的 run，要等人送訊息且那一次 run 正常結束，才恢復自動修復。
+第 6 條的用意：使用者按了 Stop、run 被中斷、出錯或撞到上限之後，不會再自動開新的 run，要等人送訊息且那一次 run 正常結束，才恢復自動修復。
 
-第 9 條的用意：有衝突的 PR 上 CI 不會跑，要先解掉衝突才知道 CI 的結果。
+第 8 條的用意：有衝突的 PR 上 CI 不會跑，要先解掉衝突才知道 CI 的結果。
 
-第 8 條的用意：有留言還沒處理時先處理留言。處理留言通常會產生新的 commit，舊 commit 的 CI 失敗就不用修了；沒有產生新的 commit 時，同一個 commit 的失敗接著照常修復。
+第 7 條的用意：有留言還沒處理時先處理留言。處理留言通常會產生新的 commit，舊 commit 的 CI 失敗就不用修了；沒有產生新的 commit 時，同一個 commit 的失敗接著照常修復。
 
 Dispatcher 發現任務符合條件時：
 
@@ -259,29 +258,28 @@ Dispatcher 發現任務符合條件時：
 - 抓 log 之前會再確認 PR 的最新 commit 仍是 `source_head_sha`，已經不是就以 `error` 結束。
 - log 會去掉每行的時間戳與顏色碼，每個失敗的檢查只保留尾段。所有檢查合計的長度上限是全域設定（暫定 20,000 個字元），平均分給各個檢查。實測一個吵雜的失敗步驟有 3,008 行、320 KB，真正的錯誤在最後兩行。
 
-**修復次數的歸零**：使用者送訊息時，在建立 run 的同一個交易內把 `ci_fix_attempts` 與 `feedback_attempts` 歸零。人已經介入，自動修復重新有 3 次機會、留言處理重新有 5 次；花費與 token 也從這個 run 起重新累計（見「防無限迴圈」第 3 條）。PR 上的留言不會讓這兩個次數歸零，理由見「Review 留言回饋」。
+**修復次數的歸零**：使用者送訊息時，在建立 run 的同一個交易內把 `ci_fix_attempts` 與 `feedback_attempts` 歸零。人已經介入，自動修復重新有 3 次機會、留言處理重新有 5 次。PR 上的留言不會讓這兩個次數歸零，理由見「Review 留言回饋」。
 
-使用者送訊息（`POST /tasks/{id}/messages`）走同一套建立 run 的程序。送訊息不會因為花費或 token 上限被拒絕：人送訊息就開始一份新的預算。任務已經有未結束的 run、已封存，或 PR 已合併或關閉時，新的 run 建不起來，API 回報錯誤。PR 已關閉（不是合併）且未封存的任務，送訊息前先向 GitHub 查一次 PR 是不是重新開啟了：Poller 隔好幾輪才查一次已關閉的 PR（見「背景工作」），不先查的話，剛在 GitHub 上重新開啟就送的訊息仍會被拒絕。查詢失敗時回報 GitHub 的錯誤，不建立 run。這樣 Dispatcher 與使用者不會同時讓兩個 run 用同一個 session 與 worktree。
+使用者送訊息（`POST /tasks/{id}/messages`）走同一套建立 run 的程序。任務已經有未結束的 run、已封存，或 PR 已合併或關閉時，新的 run 建不起來，API 回報錯誤。PR 已關閉（不是合併）且未封存的任務，送訊息前先向 GitHub 查一次 PR 是不是重新開啟了：Poller 隔好幾輪才查一次已關閉的 PR（見「背景工作」），不先查的話，剛在 GitHub 上重新開啟就送的訊息仍會被拒絕。查詢失敗時回報 GitHub 的錯誤，不建立 run。這樣 Dispatcher 與使用者不會同時讓兩個 run 用同一個 session 與 worktree。
 
 **防無限迴圈**
 
 1. 同一個 commit 的 CI 失敗只餵回一次：比對 `last_handled_head_sha`。同一個 commit 的衝突只處理一次：比對 `last_handled_conflict_head_sha`。同一則留言也只餵回一次：比對 `last_handled_feedback_event_id`。
 2. 自動修復最多 3 次：`ci_fix_attempts` 到 3 就停止，解衝突也算在這 3 次裡。留言的自動處理最多 5 次：`feedback_attempts` 到 5 就停止。
-3. 單一任務的花費上限與 token 上限：累計 `cost_usd` 或累計 token 數任何一個達到上限，就不再啟動自動修復；兩個上限值都是全域設定。從最近一次人介入（任務的第一個 run，或使用者送訊息建立的 run）起累計，之前的 run 不算：人每介入一次，就多一份預算，和修復次數的歸零一樣。卡片上顯示的花費與 token 仍然是整個任務的總和。累計 token 數是所有 run 的 `tokens_in` 加 `tokens_out`，其中 `tokens_in` 包含快取的輸入 token。`TurnResult` 回報的必須是**這一輪**的用量；agent 給的是整個 session 的累計值時（例如 Codex 的 CLI），由 adapter 相減換算。
-4. 單一 run 的上限：Runner 把「剩餘預算」與「最多輪數」交給 adapter，在執行中就擋下，不等 run 結束。Adapter 做不到時由 `capabilities` 表明。
+3. 花費與 token 只做統計，不限制派工或執行。卡片上顯示的花費與 token 仍然是整個任務的總和。累計 token 數是所有 run 的 `tokens_in` 加 `tokens_out`，其中 `tokens_in` 包含快取的輸入 token。`TurnResult` 回報的必須是**這一輪**的用量；agent 給的是整個 session 的累計值時（例如 Codex 的 CLI），由 adapter 相減換算。
+4. 單一 run 的上限：Runner 把「最多輪數」交給 adapter，在執行中就擋下，不等 run 結束。Adapter 做不到時由 `capabilities` 表明。
 5. 單一 run 的執行時間上限：由 Runner 自己計時，不依賴 agent。超過就中止這個 run，`exit_status` 記為 `limit_reached`。這是所有 adapter 都有的最後一道防線。
 
 這些規則管的是「能不能再啟動自動修復」與「正在跑的 run 要不要被擋下」，**不影響成果能不能合併**：
 
 - 修復次數上限只擋第四次。第三次修復照常跑完；它把 CI 修好了，卡片一樣會到 Ready to merge。
-- 已經超過花費上限但 CI 是綠的，卡片照常是 Ready to merge 或 In review。
 - CI 仍然失敗而規則不允許再自動修復時，卡片才進 Needs you。
 - 正在跑的 run 被第 4、5 條擋下時，`exit_status` 為 `limit_reached`，卡片進 Needs you。
 
 **關於花費**
 
 - `cost_usd` 是 agent 依價目表算出的估算值，不是帳單。使用訂閱方案時它代表相對用量。介面上一律標示為估算。
-- Adapter 無法回報花費時（例如 Codex）`cost_usd` 為 `NULL`，第 3 條的花費上限不生效，改由同一條的 token 上限擋住，另外還有第 2 條與第 5 條。
+- Adapter 無法回報花費時（例如 Codex），`cost_usd` 為 `NULL`，卡片只顯示 token。
 - Run 被中斷而拿不到用量時，`cost_usd` 也是 `NULL`。累計時不把它當成零：這個任務的花費統計標示為「不完整」。
 
 ## Review 留言回饋
@@ -324,26 +322,25 @@ Poller 把每一則留言寫成一筆 `review_comment` 事件，同一則只記�
 
 1. 有還沒餵回的留言（`review_comment` 事件的編號大於 `last_handled_feedback_event_id`，且沒有被略過）
 2. `feedback_attempts` 小於 5
-3. 任務的剩餘預算大於零（花費與 token）
-4. 沒有 run 正在執行
-5. PR 開著，任務未封存
-6. 最後一次 run 的 `exit_status` 是 `success`
+3. 沒有 run 正在執行
+4. PR 開著，任務未封存
+5. 最後一次 run 的 `exit_status` 是 `success`
 
 Dispatcher 發現任務符合條件時，在同一個資料庫交易內做完：重新檢查條件、讀出所有還沒餵回的留言、建立 trigger 為 `review_feedback` 的 run（內容是這些留言）、把 `last_handled_feedback_event_id` 設為最後一則的事件編號、`feedback_attempts` 加一。所以同一則留言不會被餵回兩次，也不會有留言在中間被跳過。
 
 - **連續留好幾則時合成一次處理**：這一輪輪詢才看到新留言的任務，這一輪先不派工，等下一輪；下一輪又有新的就再等。這一輪查詢失敗的任務也先不派工。所以從留言到 agent 開始處理，最少隔一個輪詢週期。
-- **和 CI 失敗同時發生時先處理留言**（自動修復條件第 8 條）。
+- **和 CI 失敗同時發生時先處理留言**（自動修復條件第 7 條）。
 - 送給 agent 的內容列出每一則留言的作者、檔案與行號、內文，並要求它不要自己 commit、push 或回覆。總長度上限 20,000 個字元，平均分給各則留言，超過就截斷。
 - 這個工具不回覆留言，也不把留言標成已解決。agent 的回答（例如不同意某則留言的理由）在它最後的訊息裡，從任務詳情頁看。
 
-**還沒處理的 review 意見**（自動修復條件第 8 條與 Needs you 都用這個定義）：有還沒餵回的留言；或 `review_state` 是 `changes_requested` 而這個任務從來沒有處理過留言。
+**還沒處理的 review 意見**（自動修復條件第 7 條與 Needs you 都用這個定義）：有還沒餵回的留言；或 `review_state` 是 `changes_requested` 而這個任務從來沒有處理過留言。
 
 後半的用意：GitHub 在 reviewer 重新審查之前會一直回報「要求修改」。留言處理過之後如果還把它當成沒處理，卡片會卡在 Needs you，新 commit 的 CI 失敗也不會再自動修。所以處理過留言之後，`changes_requested` 不再擋住流程，卡片照 CI 與核准的狀態走。這一段沒有實測過：一個人使用時產生不了 `changes_requested`。
 
 **防迴圈的考量**：留言的人、PR 的作者、agent 能用的 `gh` 身分是同一個帳號，所以分不出一則留言是人留的還是 agent 自己留的。因此：
 
 - 留言不算「人已經介入」，不會讓 `ci_fix_attempts` 或 `feedback_attempts` 歸零；只有從看板或 CLI 送訊息才會。
-- `feedback_attempts` 的上限 5 次是不靠預算的硬上限。到了上限還有新留言時，卡片進 Needs you（標籤 `Changes requested`），等人送訊息。
+- `feedback_attempts` 的上限是 5 次。到了上限還有新留言時，卡片進 Needs you（標籤 `Changes requested`），等人送訊息。
 
 ## Merge conflict
 
@@ -364,11 +361,10 @@ PR 和基底分支有衝突時，自動請同一個 agent session 解掉。流�
 1. `merge_state` 是 `conflicting`
 2. `head_sha` 不等於 `last_handled_conflict_head_sha`
 3. `ci_fix_attempts` 小於 3（和 CI 自動修復共用同一個次數）
-4. 任務的剩餘預算大於零
-5. 沒有 run 正在執行
-6. PR 開著，任務未封存
-7. 最後一次 run 的 `exit_status` 是 `success`
-8. 沒有還沒處理的 review 意見
+4. 沒有 run 正在執行
+5. PR 開著，任務未封存
+6. 最後一次 run 的 `exit_status` 是 `success`
+7. 沒有還沒處理的 review 意見
 
 Dispatcher 發現任務符合條件時，在同一個交易內重新檢查條件、建立 trigger 為 `merge_conflict` 的 run、把 `last_handled_conflict_head_sha` 設為目前的 `head_sha`、`ci_fix_attempts` 加一。「已處理」的欄位和 CI 失敗用的是分開的：同一個 commit 可能既有衝突又有 CI 失敗，兩者不能互相蓋掉。
 
@@ -685,7 +681,7 @@ class AgentAdapter(Protocol):
 - 中止一個 run：Runner 取消正在讀取串流的工作，adapter 必須在串流被關閉時把底下的 agent 與它的子程序都停掉，流程見「中止與封存」。
 - 串流結束卻沒有送出 `TurnResult` 時，Runner 把這個 run 記為 `error`。被中止的 run 不等 `TurnResult`，由 Runner 自己結案。
 - `AgentEvent` 是有型別的事件，對應 `events.type`，不直接把 agent 的原始輸出丟給 Runner。
-- `capabilities` 讓 Runner 知道這個 adapter 做不到什麼。`can_limit_turns` 或 `can_limit_budget` 為 `False` 時，對應的上限無法在執行中生效，只剩 Runner 的執行時間上限擋著。
+- Runner 只對支援 `can_limit_turns` 的 adapter 設定輪數上限。保留 `can_limit_budget` 與 `max_budget_usd` 以相容既有 adapter，後者一律傳 `None`。
 
 **Adapter 的載入**（決策第 165、166 筆）
 
@@ -721,7 +717,7 @@ Codex adapter 的做法與已知限制（實測，細節見 `codex-notes.md`）�
 - sandbox 等級與是否允許連網每次都明確傳入，不依賴使用者自己的 Codex 設定。實測這兩項對 Codex 執行的指令有效，所以 `can_restrict_network` 為是。但使用者自己的 Codex 設定仍會被載入：實測 agent 用了使用者設定的 MCP 工具讀檔，這類工具受不受 sandbox 與連網限制**沒有驗證**。
 - session id 要等 Codex 啟動後才知道，所以 `process_marker` 另外用一個啟動前就確定的字串：放在「最後一則訊息」輸出檔的檔名裡，會出現在命令列上。這個檔案放在 worktree 之外，用完就刪。
 - 用量是整個 session 的累計值，adapter 用 `previous_usage` 相減成單輪。不回報花費，`cost_usd` 一律為 `NULL`。被中止的 run 拿不到用量。
-- 沒有輪數與花費上限，`can_limit_turns` 與 `can_limit_budget` 為否；只靠任務的 token 上限、修復次數與執行時間上限擋住。
+- Codex 不支援輪數上限，仍有自動處理次數與執行時間上限。
 - 中止時送 SIGINT，Codex 會連同它啟動的子程序一起結束；等不到就強制終止它與所有子孫程序。
 - **無法逐次攔截指令**，`can_gate_tool_calls` 為否，政策裡「拒絕的指令」對 Codex 不生效，也不會有 `permission_denied` 事件。允許連網時 Codex 可以自己執行 `git push`（實測 `--dry-run` 成功）；它在 worktree 裡無法 commit，所以能推出去的只有 supervisor 已經 commit 的內容。這是已知限制，見 `../history/decision-log.md` 第 89 筆。
 - 有些被 sandbox 擋下的指令（例如 `git add`）不會出現在事件流裡，只在 agent 的文字訊息中提到，所以 Codex 任務的稽核紀錄不完整。

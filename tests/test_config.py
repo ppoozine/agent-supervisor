@@ -21,8 +21,6 @@ def test_values_from_file_override_defaults(tmp_path: Path) -> None:
     path.write_text(
         """
 data_dir = "/tmp/asv-data"
-task_cost_limit_usd = 1.5
-task_token_limit = 1000
 max_turns_per_run = 3
 run_timeout_seconds = 60
 
@@ -38,8 +36,6 @@ allowed_tools = ["Read"]
     config = load_config(path)
 
     assert config.data_dir == Path("/tmp/asv-data")
-    assert config.task_cost_limit_usd == 1.5
-    assert config.task_token_limit == 1000
     assert config.max_turns_per_run == 3
     assert config.run_timeout_seconds == 60
     assert config.permission.sandbox_level == SandboxLevel.READ_ONLY
@@ -52,6 +48,13 @@ def test_default_policy_does_not_allow_push_or_gh() -> None:
 
     assert "git push" in denied
     assert "gh" in denied
+
+
+def test_removed_limits_warn_and_do_not_change_defaults(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("task_cost_limit_usd = 1.5\ntask_token_limit = 1000\n")
+    with pytest.warns(UserWarning, match="task_cost_limit_usd, task_token_limit"):
+        assert load_config(path) == Config()
 
 
 def test_unknown_key_is_rejected(tmp_path: Path) -> None:

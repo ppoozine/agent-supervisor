@@ -165,7 +165,7 @@ fields. A card:
 | `merge_state` | `unknown`, `clean`, or `conflicting` (with the base branch) |
 | `ci_fix_attempts`, `max_ci_fix_attempts` | Automatic fixes used so far (failed CI and merge conflicts together) and the most allowed |
 | `feedback_attempts`, `max_feedback_attempts` | Rounds of PR comments passed to the agent automatically so far, and the most allowed |
-| `cost_usd` | Money spent since the last time a person stepped in (opening the task or sending a message); `null` if the agent does not report cost |
+| `cost_usd` | Estimated cost across all runs, or `null` if the agent does not report cost |
 | `tokens` | Tokens used over the same period |
 | `usage_is_complete` | False when some run's usage is unknown (e.g. it was stopped), so `cost_usd` and `tokens` are lower than the real figures |
 | `archived_at` | When the task was archived, or `null` |
@@ -209,7 +209,7 @@ A run:
 | `trigger` | Why it ran: `initial`, `user_message`, `ci_failure`, `review_feedback`, or `merge_conflict` |
 | `input_text` | The instructions the agent was given |
 | `source_head_sha` | For automatic runs, the commit that triggered it |
-| `ended_at`, `exit_status` | `null` while running. Then `success`, `error`, `stopped`, `limit_reached` (a turn, budget, or time limit), or `interrupted` (the daemon stopped while it ran) |
+| `ended_at`, `exit_status` | `null` while running. Then `success`, `error`, `stopped`, `limit_reached` (a turn or time limit), or `interrupted` (the daemon stopped while it ran) |
 | `tokens_in`, `tokens_out`, `cost_usd` | This run's usage; `null` when unknown |
 
 ### `POST /api/tasks`
@@ -249,8 +249,7 @@ the task detail.
 {"text": "Also add a test for it"}
 ```
 
-A message also resets the task's cost and token count and its automatic fix attempts: a person
-stepping in grants a fresh budget, so messages are never refused for being over budget.
+A message resets the automatic fix and feedback counters. Usage totals cover all runs.
 
 Errors: `409 run_already_active` while a run is in progress (stop it first), `409
 task_not_runnable` if the task is archived or its pull request was merged or closed.
@@ -447,8 +446,7 @@ Token and cost totals, per task and overall. `?project_id=1` limits them to one 
 }
 ```
 
-A task's `cost_usd` and `usage_is_complete` cover the period since a person last stepped in, as on
-the card; `tokens_in` and `tokens_out` cover all its runs. The overall `cost_usd` only adds up
+Each task's cost, token counts and usage completeness cover all its runs. The overall `cost_usd` only adds up
 tasks that report cost; `has_unknown_cost` is true when some tasks do not.
 
 ## Settings
@@ -463,8 +461,6 @@ edit the file named in `config_path` (it may not exist yet; the defaults apply) 
 {
   "config_path": "/Users/you/.agent-supervisor/config.toml",
   "limits": {
-    "task_cost_limit_usd": 5.0,
-    "task_token_limit": 20000000,
     "max_turns_per_run": 50,
     "run_timeout_seconds": 1800.0,
     "max_ci_fix_attempts": 3,

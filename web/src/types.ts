@@ -136,8 +136,6 @@ export interface ServerConfig {
   /** The file the daemon read them from; edit it and restart to change them. */
   config_path: string
   limits: {
-    task_cost_limit_usd: number
-    task_token_limit: number
     max_turns_per_run: number
     run_timeout_seconds: number
     /** Constants in the daemon, not settings. */

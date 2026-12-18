@@ -106,8 +106,8 @@ import 名稱是 `agent_supervisor`。不要用 `supervisor`，PyPI 上有同名
 4. **防無限迴圈**：
    - 同一個 commit 的 CI 失敗只餵回一次（比對 `last_handled_head_sha`）；同一個 commit 的衝突只處理一次（比對 `last_handled_conflict_head_sha`）；同一則留言只餵回一次（比對 `last_handled_feedback_event_id`）
    - 自動修復與解衝突合計最多 3 次（`ci_fix_attempts`）；留言的自動處理最多 5 次（`feedback_attempts`）；PR 上的留言不會讓這兩個次數歸零
-   - 單一任務累計 `cost_usd` 或累計 token 數達到全域上限就停止；從最近一次人介入（開任務或送訊息）起累計，送訊息不因預算被拒
-   - 單一 run 的輪數與花費上限由 adapter 在執行中擋下；執行時間上限由 Runner 自己計時
+   - 花費與 token 只做全任務用量統計，不限制執行或派工（決策第 201 筆）
+   - 單一 run 的輪數上限由 adapter 在執行中擋下；執行時間上限由 Runner 自己計時
    - Stop、中斷、出錯之後不自動開新的 run，等人介入；run 執行中送出的訊息會被拒絕，不排隊（決策第 183 筆）
    - 這些規則只決定能不能再自動修復，不影響成果能不能合併；細節以規格為準
 5. **GitHub 一律用輪詢**（預設 30 秒），不做 webhook。
@@ -122,7 +122,7 @@ import 名稱是 `agent_supervisor`。不要用 `supervisor`，PyPI 上有同名
 
 - Adapter 用 entry point 註冊（`pyproject.toml` 的 `agent_supervisor.adapters`），新增內建的 adapter 也一樣，不要寫死清單。
 - Claude Code adapter 使用官方 Python Agent SDK（`claude-agent-sdk`），不自己包 CLI。
-- **不要憑印象寫參數**。實作前先查官方文件，確認串流訊息、續接 session、中止、輪數與花費上限、權限控制的實際用法，把查到的結果記在 `docs/design/claude-sdk-notes.md`。Codex adapter 同樣先調查，記在 `docs/design/codex-notes.md`。
+- **不要憑印象寫參數**。實作前先查官方文件，確認串流訊息、續接 session、中止、輪數上限、權限控制的實際用法，把查到的結果記在 `docs/design/claude-sdk-notes.md`。Codex adapter 同樣先調查，記在 `docs/design/codex-notes.md`。
 - Adapter 要如實填寫 `capabilities`；做不到的事不要在 adapter 裡假裝做到。
 - 測試不得真的啟動 agent：用 fake adapter 吐出預錄的事件。
 

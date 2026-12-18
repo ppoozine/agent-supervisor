@@ -179,7 +179,7 @@ def create_app(
             return [
                 views.card_view(
                     snapshot,
-                    status.board_status(snapshot, supervisor.limits),
+                    status.board_status(snapshot),
                     reports_cost=supervisor.reports_cost(snapshot.task.agent_type),
                 )
                 for snapshot in await db.list_snapshots(conn, project_id)

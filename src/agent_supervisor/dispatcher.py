@@ -18,10 +18,9 @@ from agent_supervisor.runner import Runner
 class Dispatcher:
     """Dispatch tasks with new PR comments or CI failures to the Runner."""
 
-    def __init__(self, conn: aiosqlite.Connection, runner: Runner, limits: status.Limits) -> None:
+    def __init__(self, conn: aiosqlite.Connection, runner: Runner) -> None:
         self._conn = conn
         self._runner = runner
-        self._limits = limits
 
     async def dispatch_once(
         self,
@@ -54,12 +53,12 @@ class Dispatcher:
         self, snapshot: db.TaskSnapshot, hold_feedback: Collection[int]
     ) -> db.Run | None:
         task_id = snapshot.task.id
-        if status.can_address_feedback(snapshot, self._limits):
+        if status.can_address_feedback(snapshot):
             if task_id in hold_feedback:
                 return None
             return await self._runner.start_feedback(task_id)
-        if status.can_resolve_conflict(snapshot, self._limits):
+        if status.can_resolve_conflict(snapshot):
             return await self._runner.start_conflict_fix(task_id)
-        if status.can_auto_fix(snapshot, self._limits):
+        if status.can_auto_fix(snapshot):
             return await self._runner.start_ci_fix(task_id)
         return None

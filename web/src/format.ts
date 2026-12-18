@@ -72,7 +72,6 @@ const LABEL_TONES: Record<string, Tone> = {
   'CI failed': 'red',
   'Agent error': 'red',
   'Changes requested': 'orange',
-  'Over budget': 'orange',
   'Limit reached': 'orange',
   Stopped: 'orange',
   Interrupted: 'orange',
@@ -189,8 +188,6 @@ function wordList(value: unknown): string | null {
 export function settingRows(config: ServerConfig): SettingRow[] {
   const { limits, permission } = config
   const rows: SettingRow[] = [
-    { label: 'Cost limit per task', value: `$${limits.task_cost_limit_usd.toFixed(2)}` },
-    { label: 'Token limit per task', value: limits.task_token_limit.toLocaleString('en-US') },
     { label: 'Turns per run', value: String(limits.max_turns_per_run) },
     { label: 'Time per run', value: formatSeconds(limits.run_timeout_seconds) },
     { label: 'Automatic fixes per task', value: String(limits.max_ci_fix_attempts), fixed: true },

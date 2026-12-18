@@ -140,7 +140,7 @@ Run the agent once. All arguments are keyword-only:
 | `cwd` | The task's worktree. Run the agent there. It is a git checkout on the task's branch; the agent may commit, but must stay on this branch. |
 | `session_id` | `None` to start a new session; otherwise the session id your adapter reported in an earlier turn of the same task, to continue that session. Always `None` when `can_resume_session` is false. |
 | `model` | The model the user typed when opening the task, or `None` for the agent's default. Pass it through; it is free text and agent-supervisor does not check it. |
-| `limits` | `RunLimits(max_turns, max_budget_usd)`: limits to enforce while the agent runs. Each is `None` unless you declared the matching capability. See [Capabilities](#capabilities). |
+| `limits` | `RunLimits(max_turns, max_budget_usd)`: limits to enforce while the agent runs. The supervisor always passes `None` for the budget and only sets turns for supported agents. See [Capabilities](#capabilities). |
 | `policy` | `PermissionPolicy`: what the agent is allowed to do. See [The permission policy](#the-permission-policy). |
 | `previous_usage` | The `usage_raw` your adapter returned for this task's latest turn that had one, or `None`. Only needed when the agent reports running totals. See [Reporting usage](#reporting-usage). |
 
@@ -332,7 +332,7 @@ TurnResult(
 | Value | Use it when | What happens next |
 | --- | --- | --- |
 | `ExitStatus.SUCCESS` | The agent finished its turn normally | agent-supervisor commits, pushes, and opens or updates the pull request |
-| `ExitStatus.LIMIT_REACHED` | The agent stopped because of `limits.max_turns` or `limits.max_budget_usd` | Nothing is published; the card waits for the user |
+| `ExitStatus.LIMIT_REACHED` | The agent stopped because of `limits.max_turns` | Nothing is published; the card waits for the user |
 | `ExitStatus.ERROR` | Anything else went wrong: the agent crashed, exited non-zero, or produced no result | Nothing is published; the card waits for the user |
 
 Do not use `STOPPED` or `INTERRUPTED`. agent-supervisor sets those itself when it closes your
@@ -362,13 +362,12 @@ to show; if you claim something the agent cannot do, limits silently stop workin
 | --- | --- | --- |
 | `can_resume_session` | The agent can continue an earlier session by id | When false, `session_id` is always `None`: every turn starts fresh, and follow-up instructions arrive without the earlier conversation |
 | `can_limit_turns` | You stop the agent after `limits.max_turns` agent turns (model round trips) | When false, `limits.max_turns` is always `None` |
-| `can_limit_budget` | You stop the agent once it has spent `limits.max_budget_usd` | When false, `limits.max_budget_usd` is always `None` |
+| `can_limit_budget` | Retained for adapter compatibility | `limits.max_budget_usd` is always `None` |
 | `can_gate_tool_calls` | You can see each tool call before it runs and refuse it | Shown to the user; does not change what is passed |
 | `can_restrict_network` | You can actually keep the agent off the network when `policy.allow_network` is false | Shown to the user; does not change what is passed |
-| `reports_cost` | `TurnResult.cost_usd` is filled in | When false, the board shows token counts instead of money, and the task's cost limit cannot apply (the token limit still does) |
+| `reports_cost` | `TurnResult.cost_usd` is filled in | When false, the board shows token counts instead of money |
 
-Whatever you declare, agent-supervisor still enforces its own limits: the run's time limit, and
-the task's total cost and token limits between runs.
+The supervisor enforces run timeouts and retry counts independently of adapter capabilities.
 
 ## Stopping: what must happen when the stream is closed
 
@@ -443,8 +442,7 @@ it are stopped only if the agent stops them itself on SIGINT. The normal path is
 
 ## Reporting usage
 
-agent-supervisor adds up each run's usage to enforce the per-task cost and token limits, and shows
-it on the cards and the Usage page. So `TurnResult` must hold **this turn's** usage only.
+agent-supervisor adds up each run's usage and shows the totals on the cards and the Usage page. So `TurnResult` must hold **this turn's** usage only.
 
 - **The agent reports this turn's usage.** Put it in `tokens_in`, `tokens_out`, and `cost_usd`.
 - **The agent reports running totals for the session.** Subtract the totals at the end of the
@@ -473,7 +471,7 @@ it on the cards and the Usage page. So `TurnResult` must hold **this turn's** us
   counted it, the next turn's difference includes it. That is correct: the usage is counted once,
   one turn late.
 - **The agent reports nothing, or the turn ended before it did.** Use `None`. Never put `0` for
-  "unknown": `0` means "free", and the task's limits would treat it as such. The board marks
+  "unknown": `0` means "free". The board marks
   numbers that include unknown runs as incomplete.
 
 `tokens_in` counts all input tokens, including cached ones if the agent reports them separately;
@@ -690,8 +688,7 @@ gone (`pgrep -f <marker>`, using the marker from the Events tab).
   process group, and do it even when the agent itself exited quickly.
 - **Reporting session totals as this turn's usage.** Costs add up twice from the second turn on.
 - **Reporting `0` instead of `None`** for unknown usage. Limits stop working.
-- **Claiming a capability you cannot enforce**, e.g. `can_limit_budget=True` without actually
-  stopping the agent at the budget.
+- **Claiming a capability you cannot enforce**, e.g. `can_limit_turns=True` without enforcing the turn limit.
 - **Keeping per-turn state on `self`.** Several tasks share one adapter object.
 - **Letting the agent push, open pull requests, or switch branches.** agent-supervisor does those;
   if the agent does them too, the task's branch and pull request get out of step. Deny `git push`

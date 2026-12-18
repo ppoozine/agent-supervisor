@@ -123,9 +123,8 @@ you want the most features, look at those first.
 What this project focuses on instead:
 
 - **Hard limits on the feedback loop.** Every automatic retry is bounded: at most 3 CI fixes or
-  conflict resolutions, 5 rounds of review comments, a cost and a token budget per task, a turn and
-  a time limit per run. When a limit is hit, the task stops and waits for you; it never retries
-  forever.
+  conflict resolutions and 5 rounds of review comments per task. Each run has a time limit and,
+  where supported, a turn limit. The board tracks estimated cost and tokens without capping them.
 - **An audit trail.** Every run, tool call, permission denial, push, and PR comment is an event in
   an append-only table.
 - **Made to be read and changed.** A local daemon with an [HTTP API](docs/guide/http-api.md) and a

@@ -99,7 +99,7 @@ class Api:
 async def api(tmp_path: Path, git_repo: GitRepo) -> AsyncIterator[Api]:
     conn = await db.connect(tmp_path / "data" / "test.db")
     await db.init_schema(conn)
-    made = Api(conn, Config(data_dir=tmp_path / "data", task_cost_limit_usd=1.0), git_repo)
+    made = Api(conn, Config(data_dir=tmp_path / "data"), git_repo)
     yield made
     await made.supervisor.runner.shutdown()
     await made.client.aclose()
@@ -232,8 +232,8 @@ async def test_message_is_refused_while_a_run_is_active(api: Api) -> None:
     assert len(await db.list_runs(api.conn, created["id"])) == 1
 
 
-async def test_message_is_accepted_after_the_budget_is_used_up(api: Api) -> None:
-    created = await api.task([session_started(), result(cost_usd=1.5)])
+async def test_message_is_accepted_after_high_usage(api: Api) -> None:
+    created = await api.task([session_started(), result(cost_usd=50.0, tokens_in=30_000_000)])
     await api.finished(created["id"])
     api.adapter.scripts.append([result(cost_usd=0.1)])
 
@@ -873,8 +873,6 @@ async def test_config_shows_the_limits_and_policy_in_effect(api: Api) -> None:
         "permission",
     }
     assert body["limits"] == {
-        "task_cost_limit_usd": 1.0,  # the fixture's config, not the default
-        "task_token_limit": 20_000_000,
         "max_turns_per_run": 50,
         "run_timeout_seconds": 1800.0,
         "max_ci_fix_attempts": 3,

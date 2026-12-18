@@ -33,14 +33,6 @@ class Column(StrEnum):
 
 
 @dataclass(frozen=True)
-class Limits:
-    """Per-task cumulative limits."""
-
-    cost_usd: float
-    tokens: int
-
-
-@dataclass(frozen=True)
 class BoardStatus:
     """The column a card is in, and the status label explaining why."""
 
@@ -62,13 +54,8 @@ _WORKING_LABELS = {
 }
 
 
-def has_remaining_budget(snapshot: TaskSnapshot, limits: Limits) -> bool:
-    """Whether the cost and tokens since the latest human intervention are below the limits."""
-    return snapshot.budget.cost_usd < limits.cost_usd and snapshot.budget.tokens < limits.tokens
-
-
-def can_auto_fix(snapshot: TaskSnapshot, limits: Limits) -> bool:
-    """Whether the task meets the auto-fix conditions; all nine must hold."""
+def can_auto_fix(snapshot: TaskSnapshot) -> bool:
+    """Whether the task meets the auto-fix conditions; all eight must hold."""
     task = snapshot.task
     last_run = snapshot.last_run
     if task.ci_state != CiState.FAILED:
@@ -79,8 +66,6 @@ def can_auto_fix(snapshot: TaskSnapshot, limits: Limits) -> bool:
         return False
     if task.ci_fix_attempts >= MAX_CI_FIX_ATTEMPTS:
         return False
-    if not has_remaining_budget(snapshot, limits):
-        return False
     if snapshot.has_open_run:
         return False
     if task.pr_state != PrState.OPEN or task.archived_at is not None:
@@ -90,7 +75,7 @@ def can_auto_fix(snapshot: TaskSnapshot, limits: Limits) -> bool:
     return not has_unaddressed_review(snapshot)
 
 
-def can_resolve_conflict(snapshot: TaskSnapshot, limits: Limits) -> bool:
+def can_resolve_conflict(snapshot: TaskSnapshot) -> bool:
     """Whether the task meets the "ask the agent to resolve conflicts" conditions; all must hold."""
     task = snapshot.task
     last_run = snapshot.last_run
@@ -99,8 +84,6 @@ def can_resolve_conflict(snapshot: TaskSnapshot, limits: Limits) -> bool:
     if task.head_sha is None or task.head_sha == task.last_handled_conflict_head_sha:
         return False
     if task.ci_fix_attempts >= MAX_CI_FIX_ATTEMPTS:
-        return False
-    if not has_remaining_budget(snapshot, limits):
         return False
     if snapshot.has_open_run:
         return False
@@ -127,15 +110,13 @@ def has_unaddressed_review(snapshot: TaskSnapshot) -> bool:
     return task.review_state == ReviewState.CHANGES_REQUESTED and was_never_addressed
 
 
-def can_address_feedback(snapshot: TaskSnapshot, limits: Limits) -> bool:
+def can_address_feedback(snapshot: TaskSnapshot) -> bool:
     """Whether the task meets the "feed PR comments back to the agent" conditions; all must hold."""
     task = snapshot.task
     last_run = snapshot.last_run
     if snapshot.pending_feedback == 0:
         return False
     if task.feedback_attempts >= MAX_FEEDBACK_ATTEMPTS:
-        return False
-    if not has_remaining_budget(snapshot, limits):
         return False
     if snapshot.has_open_run:
         return False
@@ -144,7 +125,7 @@ def can_address_feedback(snapshot: TaskSnapshot, limits: Limits) -> bool:
     return last_run is not None and last_run.exit_status is ExitStatus.SUCCESS
 
 
-def board_status(snapshot: TaskSnapshot, limits: Limits) -> BoardStatus:
+def board_status(snapshot: TaskSnapshot) -> BoardStatus:
     """Derive the card's column and status label. Checked top to bottom; the first match wins."""
     task = snapshot.task
     last_run = snapshot.last_run
@@ -157,11 +138,11 @@ def board_status(snapshot: TaskSnapshot, limits: Limits) -> BoardStatus:
 
     if snapshot.has_open_run:
         return BoardStatus(Column.WORKING, _working_label(snapshot))
-    if can_address_feedback(snapshot, limits):
+    if can_address_feedback(snapshot):
         return BoardStatus(Column.WORKING, "Addressing review")
-    if can_resolve_conflict(snapshot, limits):
+    if can_resolve_conflict(snapshot):
         return BoardStatus(Column.WORKING, "Resolving conflict")
-    if can_auto_fix(snapshot, limits):
+    if can_auto_fix(snapshot):
         return BoardStatus(Column.WORKING, "Fixing CI")
 
     if last_run is not None and last_run.exit_status in _EXIT_LABELS:
@@ -173,8 +154,7 @@ def board_status(snapshot: TaskSnapshot, limits: Limits) -> BoardStatus:
     if task.merge_state == MergeState.CONFLICTING:
         return BoardStatus(Column.NEEDS_YOU, "Merge conflict")
     if task.ci_state == CiState.FAILED:
-        label = "CI failed" if has_remaining_budget(snapshot, limits) else "Over budget"
-        return BoardStatus(Column.NEEDS_YOU, label)
+        return BoardStatus(Column.NEEDS_YOU, "CI failed")
 
     if task.ci_state == CiState.PASSED:
         if task.merge_state != MergeState.CLEAN:

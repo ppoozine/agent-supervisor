@@ -149,7 +149,7 @@ class ChangeFeed:
         snapshot = await db.get_snapshot(self._conn, task_id)
         return views.card_view(
             snapshot,
-            status.board_status(snapshot, self._supervisor.limits),
+            status.board_status(snapshot),
             reports_cost=self._supervisor.reports_cost(snapshot.task.agent_type),
         )
 
