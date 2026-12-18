@@ -4,6 +4,9 @@ import type { Project } from '../types'
 import type { SidebarView } from './Sidebar'
 
 const paths = {
+  close: 'M6 6l12 12M18 6 6 18',
+  folder: 'M2 5h7l2 2h11v12H2z',
+  search: 'M10 3a7 7 0 1 0 .01 0 M15 15l6 6',
   expand: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
   restore: 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6',
   refresh: 'M20 10a8 8 0 1 0 0 5M20 4v6h-6',
@@ -116,16 +119,18 @@ export function WorkspaceBar({
         <button className="frame-control" aria-label={action} title={action} onClick={toggle}>
           <WorkspaceIcon name="sidebar" />
         </button>
-        <button
-          className="frame-create"
-          onClick={onNewTask}
-          disabled={newTaskBlocker !== null}
-          title={newTaskBlocker ?? 'New task'}
-          aria-label="+ New task"
-        >
-          <WorkspaceIcon name="add" />
-          New task
-        </button>
+        {view !== 'board' && (
+          <button
+            className="frame-create"
+            onClick={onNewTask}
+            disabled={newTaskBlocker !== null}
+            title={newTaskBlocker ?? 'New task'}
+            aria-label="+ New task"
+          >
+            <WorkspaceIcon name="add" />
+            New task
+          </button>
+        )}
       </div>
       <div className="flex min-w-0 items-center justify-center gap-2 text-xs text-text-muted">
         {project && view !== 'settings' && (

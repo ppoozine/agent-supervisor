@@ -420,25 +420,25 @@
     @apply flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-surface px-6 py-3;
   }
   .segmented {
-    @apply inline-flex rounded-sm border border-border bg-surface-raised p-0.5;
+    @apply inline-flex h-9 gap-4;
   }
   .segmented a {
-    @apply rounded-[4px] px-3 py-1 text-[13px] text-text-muted hover:text-text hover:no-underline;
+    @apply inline-flex items-center gap-1.5 border-b-2 border-transparent text-xs font-medium text-text-muted hover:text-accent hover:no-underline;
   }
   .segmented a[aria-selected='true'] {
-    @apply bg-surface font-medium text-text shadow-xs;
+    @apply border-accent text-text;
   }
   .filter {
-    @apply relative;
+    @apply relative min-w-0 max-w-56;
   }
   .filter-button {
-    @apply inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-[13px] text-text hover:border-border-strong;
+    @apply inline-flex h-8 max-w-full items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-[13px] text-text hover:border-border-strong;
   }
   .menu {
-    @apply absolute top-full left-0 z-20 mt-1 flex min-w-60 flex-col rounded-md border border-border bg-surface py-1 shadow-lg;
+    @apply absolute top-full left-0 z-20 mt-1 flex max-h-[55vh] w-56 flex-col overflow-y-auto rounded-md border border-border bg-surface py-1 shadow-lg;
   }
   .menu-option {
-    @apply flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[13px] text-text hover:bg-surface-raised focus:bg-surface-raised focus:outline-none;
+    @apply flex cursor-pointer items-center gap-2 px-3 py-1.5 wrap-anywhere text-[13px] text-text hover:bg-surface-raised focus:bg-surface-raised focus:outline-none;
   }
   .menu-option .count {
     @apply ml-auto;
@@ -453,7 +453,7 @@
     @apply text-xs text-text-muted;
   }
   .search {
-    @apply h-8 w-60 rounded-sm border border-border bg-surface px-2.5 text-[13px] placeholder:text-text-muted focus:border-accent focus:outline-none;
+    @apply flex h-8 w-56 max-w-full items-center gap-2 rounded-sm border border-border bg-bg px-2.5 text-[13px] text-text-muted focus-within:border-accent focus-within:text-text;
   }
 
   /* ---- Board ---- */
@@ -474,13 +474,13 @@
     @apply rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-text-muted;
   }
   .card {
-    @apply flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-surface p-3.5 text-text shadow-[0_1px_2px_rgb(16_24_40/0.04)] transition hover:-translate-y-px hover:border-border-strong hover:no-underline hover:shadow-[0_4px_12px_rgb(16_24_40/0.08)];
+    @apply flex min-w-0 flex-col gap-2 rounded-md border border-border bg-surface p-3.5 text-text transition-colors hover:border-accent hover:no-underline;
   }
   .card-head {
     @apply flex items-center justify-between gap-2 text-[11px] text-text-muted;
   }
   .card-title {
-    @apply line-clamp-2 text-[13px] font-medium;
+    @apply line-clamp-2 text-sm font-semibold wrap-anywhere;
   }
   .card-status {
     @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted;
@@ -500,7 +500,7 @@
     @apply w-full border-collapse text-xs;
   }
   .table th {
-    @apply border-b border-border px-3 py-2 text-left text-[11px] font-medium whitespace-nowrap text-text-muted;
+    @apply border-b border-border bg-surface-raised px-3 py-2 text-left text-[11px] font-medium whitespace-nowrap text-text-muted;
   }
   .table td {
     @apply border-b border-border px-3 py-2.5 whitespace-nowrap;
@@ -521,9 +521,6 @@
   }
   .task-title-row {
     @apply flex min-w-0 items-center gap-2.5;
-  }
-  .crumb {
-    @apply shrink-0 text-[13px] text-text-muted hover:text-text;
   }
   .task-title {
     @apply min-w-0 truncate text-lg font-semibold tracking-tight;
@@ -1044,19 +1041,25 @@
 
   /* ---- Dialogs ---- */
   .dialog {
-    @apply m-auto mt-[12vh] w-[min(560px,calc(100vw-32px))] rounded-lg border border-border bg-surface p-0 text-text shadow-2xl;
+    @apply m-auto max-h-none w-[min(560px,calc(100vw-32px))] overflow-hidden rounded-lg border border-border-strong bg-surface p-0 text-text shadow-lg;
+  }
+  .dialog form {
+    @apply flex max-h-[calc(100dvh-32px)] flex-col;
   }
   .dialog::backdrop {
-    background: rgb(15 17 21 / 0.45);
+    background: color-mix(in srgb, var(--color-text-muted) 24%, transparent);
   }
   .dialog-head {
     @apply flex items-center justify-between border-b border-border px-5 py-3;
   }
   .dialog-head h2 {
-    @apply text-base;
+    @apply text-base font-semibold tracking-tight;
   }
   .dialog-body {
-    @apply flex flex-col gap-4 px-5 py-4;
+    @apply flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4;
+  }
+  .dialog-body > * {
+    @apply shrink-0;
   }
   .dialog-body p {
     @apply leading-relaxed;
@@ -1065,7 +1068,7 @@
     @apply m-0;
   }
   .dialog-foot {
-    @apply flex items-center gap-2 border-t border-border px-5 py-3;
+    @apply flex shrink-0 items-center gap-2 border-t border-border bg-bg px-5 py-3;
   }
   .dialog-foot .key-hint {
     @apply mr-auto text-xs text-text-muted;
@@ -1099,16 +1102,19 @@
 
   /* ---- Settings ---- */
   .settings {
-    @apply flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5;
+    @apply flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-5;
   }
   .settings-head {
-    @apply flex flex-wrap items-center gap-3;
+    @apply sticky top-0 z-10 -mx-6 flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-surface px-6 py-3;
+  }
+  .settings > * {
+    @apply shrink-0 wrap-anywhere;
   }
   .settings-head h1 {
-    @apply text-lg;
+    @apply text-lg font-semibold tracking-tight;
   }
   .settings-section {
-    @apply flex max-w-[920px] scroll-mt-4 flex-col gap-2;
+    @apply flex max-w-[920px] scroll-mt-24 flex-col gap-2;
   }
   .settings-section > h2 {
     @apply flex items-center text-[13px];

@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { Project } from '../types'
@@ -33,6 +34,7 @@ export function ProjectFilter(props: ProjectFilterProps) {
 
   const choose = (action: () => void): void => {
     setIsOpen(false)
+    container.current?.querySelector('button')?.focus()
     action()
   }
   const onListKey = (event: KeyboardEvent<HTMLUListElement>): void => {
@@ -77,7 +79,9 @@ export function ProjectFilter(props: ProjectFilterProps) {
         aria-label={`Project: ${selected?.name ?? 'All projects'}`}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {selected?.name ?? 'All projects'} <span aria-hidden="true">▾</span>
+        <WorkspaceIcon name="folder" />
+        <span className="truncate">{selected?.name ?? 'All projects'}</span>
+        <WorkspaceIcon name="chevron" />
       </button>
       {isOpen && (
         <ul className="menu" role="listbox" aria-label="Project" ref={list} onKeyDown={onListKey}>
@@ -121,15 +125,15 @@ export function ViewHeader({ view, summary, children, ...filter }: ViewHeaderPro
     <header className="view-header">
       <div className="segmented" role="tablist" aria-label="View">
         <a role="tab" aria-selected={view === 'board'} href="#/">
-          Board
+          <WorkspaceIcon name="board" /> Board
         </a>
         <a role="tab" aria-selected={view === 'archive'} href="#/archive">
-          Archive
+          <WorkspaceIcon name="archive" /> Archive
         </a>
       </div>
       <ProjectFilter {...filter} />
       {summary && <span className="view-summary">{summary}</span>}
-      <div className="ml-auto flex items-center gap-2">{children}</div>
+      <div className="ml-auto flex min-w-0 items-center gap-2">{children}</div>
     </header>
   )
 }

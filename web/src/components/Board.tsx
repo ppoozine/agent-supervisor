@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { useEffect, useState } from 'react'
 
 import { columnTone } from '../format'
@@ -65,11 +66,14 @@ export function Board({
           disabled={newTaskBlocker !== null}
           title={newTaskBlocker ?? undefined}
         >
-          New task
+          <WorkspaceIcon name="add" /> New task
         </button>
       </ViewHeader>
       {projects.length === 0 ? (
-        <div className="empty flex flex-col items-start gap-3">
+        <div className="empty m-auto flex max-w-md flex-col items-center gap-3 text-center">
+          <span className="brand-mark">
+            <WorkspaceIcon name="folder" />
+          </span>
           <p>No projects yet. Add a local git repository to start opening tasks in it.</p>
           <button className="primary" onClick={onAddProject}>
             Add project
@@ -86,11 +90,7 @@ export function Board({
                   {column}
                   <span className="count">{columnCards.length}</span>
                 </h2>
-                {columnCards.length === 0 && (
-                  <p className="column-empty">
-                    Nothing here
-                  </p>
-                )}
+                {columnCards.length === 0 && <p className="column-empty">Nothing here</p>}
                 {columnCards.map((card) => (
                   <TaskCard card={card} projectName={projectName(card)} key={card.id} />
                 ))}

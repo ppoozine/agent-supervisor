@@ -162,6 +162,7 @@ test('the project filter shows one project on the board', () => {
   ])
   fireEvent.click(options[2])
   expect(select).toHaveBeenCalledWith(2)
+  expect(document.activeElement).toBe(button('Project: All projects'))
   expect(screen.queryByRole('listbox')).toBeNull()
 
   view.rerender(
@@ -208,6 +209,10 @@ test('the archive lists finished tasks, filtered by outcome and searched by titl
     target: { value: 'SPECIAL' },
   })
   expect(titles()).toEqual(['closed one'])
+  fireEvent.click(button('Merged 1'))
+  expect(titles()).toEqual([])
+  fireEvent.click(button('Clear search and outcome'))
+  expect(titles()).toEqual(['dropped', 'closed one', 'merged one'])
 })
 
 test('a new task is sent with the chosen project and agent', async () => {

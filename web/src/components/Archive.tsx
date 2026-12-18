@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { useState } from 'react'
 
 import {
@@ -56,14 +57,17 @@ export function Archive({
         onSelect={onSelectProject}
         onAddProject={onAddProject}
       >
-        <input
-          type="search"
-          className="search"
-          aria-label="Search title or branch"
-          placeholder="Search title or branch"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <label className="search">
+          <WorkspaceIcon name="search" />
+          <input
+            type="search"
+            className="min-w-0 flex-1 bg-transparent outline-none"
+            aria-label="Search title or branch"
+            placeholder="Search title or branch"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
       </ViewHeader>
       <div className="archive">
         <div className="filters" role="group" aria-label="Outcome">
@@ -101,7 +105,25 @@ export function Archive({
               {shown.length === 0 && (
                 <tr>
                   <td colSpan={7} className="text-center text-text-muted">
-                    No archived tasks match.
+                    <div className="flex flex-col items-center gap-3 py-6">
+                      <WorkspaceIcon name="archive" />
+                      {query || outcome ? (
+                        <>
+                          No archived tasks match.
+                          <button
+                            className="btn"
+                            onClick={() => {
+                              setQuery('')
+                              setOutcome(null)
+                            }}
+                          >
+                            Clear search and outcome
+                          </button>
+                        </>
+                      ) : (
+                        'No archived tasks yet.'
+                      )}
+                    </div>
                   </td>
                 </tr>
               )}

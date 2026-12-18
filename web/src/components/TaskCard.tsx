@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { createContext, useContext } from 'react'
 
 import { formatUsage, timeAgo } from '../format'
@@ -22,10 +23,21 @@ export function TaskCard({ card, projectName }: { card: Card; projectName?: stri
         <span className="truncate">
           {projectName && `${projectName} · `}#{card.id}
         </span>
-        <span className="shrink-0">{agentName(card.agent_type)}</span>
+        <span className="max-w-[45%] truncate" title={agentName(card.agent_type)}>
+          {agentName(card.agent_type)}
+        </span>
       </div>
-      <div className="card-title">{card.title}</div>
-      {card.branch && <div className="branch">{card.branch}</div>}
+      <div className="card-title" title={card.title}>
+        {card.title}
+      </div>
+      {card.branch && (
+        <div className="flex min-w-0 items-center gap-1.5 text-text-muted">
+          <WorkspaceIcon name="branch" />
+          <span className="branch" title={card.branch}>
+            {card.branch}
+          </span>
+        </div>
+      )}
       <div className="card-status">
         <StatusLabel label={card.label} column={card.column} active={card.has_open_run} />
         <span title={card.cost_usd === null ? 'This agent does not report cost' : 'Estimated'}>
@@ -34,7 +46,8 @@ export function TaskCard({ card, projectName }: { card: Card; projectName?: stri
       </div>
       {card.pr_number !== null && (
         <div className="card-pr">
-          <span>
+          <span className="inline-flex items-center gap-1">
+            <WorkspaceIcon name="pr" />
             PR #{card.pr_number}
             {card.pr_state !== 'open' && card.pr_state && ` ${card.pr_state}`}
           </span>
@@ -93,7 +106,9 @@ export function Checks({ card, detailed = false }: { card: Card; detailed?: bool
         // A review waiting or asking for changes is worth showing; no review yet is not.
         detailed && card.review_state !== 'none' && <span>review {card.review_state}</span>
       )}
-      {card.merge_state === 'conflicting' && <span className="text-needs-you-text">⚠ conflict</span>}
+      {card.merge_state === 'conflicting' && (
+        <span className="text-needs-you-text">⚠ conflict</span>
+      )}
     </>
   )
 }

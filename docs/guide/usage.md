@@ -92,11 +92,11 @@ time anything changes. A task is in exactly one place.
 The header switches between **Board** and **Archive**, filters by project, and sums up the cards
 shown (`6 active · 2 need you`). Pick a project from the filter, or click its name in the sidebar
 (click again for all projects): the board then shows only that project's cards, and **New task**
-becomes **New task in web-app** with that project already chosen. The browser remembers the
+opens with that project already chosen. The browser remembers the
 filter, and the Archive uses the same one.
 
-The top bar shows the current project and task number or page name. Use **New task** on the
-left to start work. Use **Theme** on the right to choose System (the default), Light or Dark.
+The top bar shows the current project and task number or page name. On the board, select **New task**
+in the board header. On other pages, use **New task** in the top bar. Use **Theme** on the right to choose System (the default), Light or Dark.
 Open terminals change colors without reconnecting. On an unarchived task, **Toggle shell**
 opens or hides the terminal. In a narrow window, hiding it returns to the previous tab.
 
@@ -110,7 +110,8 @@ your theme and whether you chose the full sidebar or the compact icon rail.
 The Archive lists finished tasks in a table, newest first: title, project, agent, outcome, pull
 request, when it finished, and usage. Filter by outcome (**Merged**, **PR closed**, **Archived by
 you**; the counts follow the project filter) or search titles and branch names. Opening an
-archived task shows its Chat, Diff and history read-only.
+archived task shows its Chat, Diff and history read-only. If nothing matches, **Clear search and
+outcome** keeps the current project selected.
 
 ### Settings
 

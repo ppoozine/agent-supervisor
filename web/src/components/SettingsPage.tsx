@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { useEffect, useState } from 'react'
 
 import { checkSetup, errorMessage, getConfig, getSetup, getUsage } from '../api'
@@ -63,12 +64,11 @@ export function SettingsPage({
   return (
     <div className="settings">
       <div className="settings-head">
-        <a className="crumb" href="#/">
-          Board <span aria-hidden="true">/</span>
-        </a>
+        <WorkspaceIcon name="settings" />
         <h1>Settings</h1>
         {setup && <span className="text-xs text-text-muted">Checked {timeAgo(setup.checked_at)}</span>}
         <button className="btn ml-auto" onClick={() => void checkAgain()} disabled={isChecking}>
+          <WorkspaceIcon name="refresh" />
           {isChecking ? 'Checking…' : 'Check again'}
         </button>
       </div>
@@ -105,7 +105,7 @@ export function SettingsPage({
         <h2>
           Projects
           <button className="btn ml-auto" onClick={onAddProject}>
-            Add project
+            <WorkspaceIcon name="add" /> Add project
           </button>
         </h2>
         <div className="table-wrap">

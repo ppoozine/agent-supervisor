@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from './WorkspaceBar'
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 
 interface DialogProps {
@@ -60,12 +61,12 @@ export function Dialog(props: DialogProps) {
           <h2>{props.title}</h2>
           <button
             type="button"
-            className="ghost"
+            className="frame-control"
             aria-label="Close"
             onClick={close}
             disabled={props.isBusy}
           >
-            <span aria-hidden="true">✕</span>
+            <WorkspaceIcon name="close" />
           </button>
         </div>
         <div className="dialog-body">
