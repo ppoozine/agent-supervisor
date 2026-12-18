@@ -126,18 +126,21 @@ async def _watch_parent(fd: int, report: Callable[[str], None]) -> None:
         loop.remove_reader(fd)
 
 
+def _report(fd: int, line: str) -> None:
+    # The host can exit between the readiness check and this write. Its stdin
+    # pipe signals shutdown independently. Never buffer a retry for interpreter exit.
+    with contextlib.suppress(BrokenPipeError):
+        os.write(fd, (line + "\n").encode())
+
+
 def main() -> None:
     """Run under the desktop host, reporting only a fixed startup protocol on stdout."""
     os.environ["PATH"] = _finder_path(Path.home(), os.environ.get("PATH", ""))
     try:
         # Uvicorn uses stdout for access logs. The host expects a single protocol line.
-        channel = sys.stdout
+        channel = sys.stdout.fileno()
         with contextlib.redirect_stdout(sys.stderr):
-            asyncio.run(
-                _watch_parent(
-                    sys.stdin.fileno(), lambda line: print(line, file=channel, flush=True)
-                )
-            )
+            asyncio.run(_watch_parent(sys.stdin.fileno(), lambda line: _report(channel, line)))
     except (
         OSError,
         ValueError,
@@ -147,9 +150,8 @@ def main() -> None:
         subprocess.SubprocessError,
     ) as error:
         logging.exception("Desktop startup failed")
-        print(
-            "error", str(error).splitlines()[0] if str(error) else "Startup timed out.", flush=True
-        )
+        detail = str(error).splitlines()[0] if str(error) else "Startup timed out."
+        _report(sys.stdout.fileno(), f"error {detail}")
         sys.exit(1)
 
 

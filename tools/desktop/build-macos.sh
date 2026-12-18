@@ -6,6 +6,10 @@ if [[ $(uname -s) != Darwin || $(uname -m) != arm64 ]]; then
     echo 'Build on Apple Silicon macOS.' >&2
     exit 1
 fi
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --archive ) ]]; then
+    echo "Usage: $0 [--archive]" >&2
+    exit 2
+fi
 mkdir -p dist
 tmp=$(mktemp -d "$PWD/dist/stage.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
@@ -28,6 +32,18 @@ done
 iconutil -c icns "$icons" -o "$bundle/Resources/Agent.icns"
 codesign --force --sign - "$tmp/$name"
 codesign --verify --strict "$tmp/$name"
+if [[ ${1:-} == --archive ]]; then
+    archive=Agent-Supervisor-macOS-arm64.zip
+    (
+        cd "$tmp"
+        ditto -c -k --sequesterRsrc --keepParent "$name" "$archive"
+        shasum -a 256 "$archive" > "$archive.sha256"
+    )
+    output=$(mktemp -d "$PWD/dist/preview.XXXXXX")
+    mv "$tmp/$archive" "$tmp/$archive.sha256" "$output/"
+    echo "Built $output/$archive"
+    exit 0
+fi
 if [[ -e "dist/$name" ]]; then
     mv "dist/$name" "$tmp/previous.app"
 fi

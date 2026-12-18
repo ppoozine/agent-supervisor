@@ -16,7 +16,21 @@ bash tools/desktop/build-macos.sh
 Double-click **Agent Supervisor.app** in `dist/`. The local build is ad hoc signed for testing on
 the build machine. It has no Apple notarization or automatic updates. Quit the app before rebuilding
 because the build replaces that copy. The app includes Python, the two built-in adapters, and the
-current board with one shell per task. The workspace mockups are separate design previews.
+current workspace with [multiple terminals](#multiple-terminals).
+
+To keep an existing build in place, run `bash tools/desktop/build-macos.sh --archive` instead.
+Each build creates a new `dist/preview.*` directory. In the directory printed by the script
+use the following commands to check the ZIP and extract a fresh copy.
+
+```sh
+shasum -a 256 -c Agent-Supervisor-macOS-arm64.zip.sha256 &&
+  ditto -x -k Agent-Supervisor-macOS-arm64.zip . &&
+  codesign --verify --strict "Agent Supervisor.app"
+```
+
+Open the extracted app in Finder after quitting the previous copy. Both use the same settings
+by default. The checksum detects accidental changes. Only use an archive you built yourself.
+This preview is for local testing on the build machine.
 
 - **First launch.** The app reads `~/.agent-supervisor/config.toml` and uses the same database,
   worktrees, recovery and automatic polling as `agsv serve`. Existing tasks may resume automatic
