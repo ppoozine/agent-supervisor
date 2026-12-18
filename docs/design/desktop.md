@@ -22,6 +22,19 @@
 - **親手驗證**。Terminal 可以展開、收起或分割。窄視窗改用分頁，保留選取的工作階段。延續 [Calm 的顏色與字型](ui.md)，焦點、執行中和錯誤都有文字或形狀提示。
 - **鍵盤操作**。提供建立、切換、分割和關閉 Terminal 的操作。焦點在 Terminal 時，Ctrl+C 只送到目前的前景程序。焦點在 Chat 時才處理送出訊息的快捷鍵。
 
+## Artifacts · 跨 agent 的成果檢視器
+
+在 Export reports as CSV 的 Chat 點 **Report preview**。右側 Artifacts 顯示這份報表所屬的任務、run 和 agent。切換 v1 與 v2 檢查空報表是否保留欄名，點 Source 核對 HTML，再切回 Diff 看實作。預覽不影響下面的 Shell。
+
+![報表預覽、來源與版本選擇](mockups/desktop-artifacts.png)
+
+### 哪些能力沿用，哪些由 agsv 提供
+
+- **生成**　沿用現有 agent 產生的檔案。[Claude Code Desktop](https://code.claude.com/docs/en/desktop) 和 [Codex 桌面瀏覽器](https://developers.openai.com/codex/app/browser) 已有各自的預覽操作。需要互動式瀏覽器或進階編輯時，可以繼續使用原工具。
+- **辨識**　agsv 透過 Claude Agent SDK 和 [codex exec 的事件](https://developers.openai.com/codex/noninteractive) 工作。檔案變更不代表它是交付成果，更不代表工具已保留歷史版本。優先沿用 adapter 能可靠提供的成果引用，其餘由人明確選擇任務內的檔案。只有一條路徑時只標示目前內容。
+- **檢視**　agsv 提供相同的任務入口、來源與預覽。只有能取得各版實際內容才顯示版本選單，不用目前 worktree 的檔案冒充過去的版本。如何保存快照、保留多久及是否支援原生引用仍待驗證。
+- **限制**　本次只展示內建的兩版靜態 HTML。原型用空權限 sandbox iframe，禁止腳本與對外載入，Source 用純文字。正式接收任意檔案前須另驗證路徑與符號連結、大小、內容型別、導覽、網路及本機 API 隔離。無法安全顯示時只給純文字或檔案資訊。不在任務頁執行未知程式碼，也不自動啟動開發伺服器。
+
 ## 同一個任務的三種操作模式
 
 | 位置 | 輸入送到哪裡 | 適合做什麼 |

@@ -409,6 +409,65 @@
         color: var(--color-accent);
         background: transparent;
       }
+      .artifact-link {
+        width: 100%;
+        border: var(--line);
+        padding: 10px 12px;
+        text-align: left;
+        background: var(--color-bg);
+        white-space: normal;
+      }
+      .artifact-link svg {
+        color: var(--color-accent);
+      }
+      .artifact-link small {
+        display: block;
+      }
+      #review .tabs {
+        overflow-x: auto;
+      }
+      #review .tabs button {
+        flex: none;
+      }
+      #artifactBar {
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        gap: 6px;
+      }
+      #artifactBar button,
+      #artifactBar select {
+        font-size: 12px;
+      }
+      #artifactBar select {
+        padding: 5px;
+        background: var(--color-surface);
+        color: inherit;
+        border: var(--line);
+        border-radius: 6px;
+      }
+      #artifactBar b {
+        overflow-wrap: anywhere;
+      }
+      #artifactPreview,
+      #source {
+        width: 100%;
+        border: var(--line);
+        border-radius: 9px;
+        background: var(--color-surface);
+        height: clamp(300px, 41vh, 550px);
+        overflow: auto;
+      }
+      #source {
+        padding: 12px;
+      }
+      #artifactMeta {
+        margin-bottom: 8px;
+      }
+      @media (max-width: 1150px) {
+        #review .tabs svg {
+          display: none;
+        }
+      }
       #cli {
         flex: 1;
         overflow: auto;
@@ -750,6 +809,7 @@
           <section id="review">
             <div class="tabs">
               <button data-view="Diff" data-icon="diff">Diff</button>
+              <button data-view="Artifacts" data-icon="code">Artifacts</button>
               <button data-view="Events" data-icon="pulse">Events</button>
               <button data-view="Runs" data-icon="clock">Runs</button>
               <small id="stats" class="end hideSmall"></small>
@@ -916,6 +976,8 @@
           test,
           messages: [],
           draft: '',
+          version: 2,
+          source: false,
           cli: false,
           manual: false,
           view: 'Diff',
@@ -991,6 +1053,21 @@
           icon(t.id === 28 ? 'close' : 'check') +
           (t.id === 28 ? '1 test failed · Retry limit reached' : 'Tests passed · ' + t.test) +
           '</div>'
+        if (t.id === 42) {
+          const card = document.createElement('button')
+          card.className = 'artifact-link'
+          card.innerHTML =
+            icon('code') +
+            '<span><b>Report preview</b><small>report.html · 2 versions</small></span><span class="end">Open ↗</span>'
+          card.onclick = () => {
+            t.view = 'Artifacts'
+            t.source = false
+            $('#work').classList.add('reviewing')
+            $('#switch').textContent = 'Agent'
+            review()
+          }
+          $('#thread').append(card)
+        }
         t.messages.forEach(appendMessage)
         $('#thread').scrollTop = 0
         $('#work').classList.remove('reviewing')
@@ -1069,6 +1146,86 @@
         task.cli = task.manual
         agentPanel()
       }
+      // The fixture is self-contained. Never interpolate user or agent content here.
+      function report(version) {
+        const colors = getComputedStyle(document.documentElement)
+        const token = (name) => colors.getPropertyValue('--color-' + name).trim()
+        const counts = [18, 30, 23, 35, 42, 31, 45]
+        const graph = counts
+          .map(
+            (n, i) =>
+              '<div><b>' + n + '</b><i style="height:' + n * 2 + 'px"></i>' + 'MTWTFSS'[i] + '</div>',
+          )
+          .join('')
+        return `<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Weekly exports</title>
+<style>
+body {font:13px system-ui;margin:20px;color:${token('text')};background:${token('surface')}}
+small {color:${token('text-muted')}}
+h1 {font-size:21px;margin:6px 0}
+section {display:flex;align-items:end;gap:4%;margin:16px 0}
+section div {flex:1;text-align:center;font-size:11px}
+i {display:block;background:${token('accent')};border-radius:4px 4px 0 0;margin:5px 0}
+table {width:100%;border-collapse:collapse;font:12px monospace}
+th,td {padding:7px;text-align:left;border-bottom:1px solid ${token('border')}}
+</style>
+<small>ATLAS / REPORTS · DEC 7–13</small>
+<h1>224 exports</h1>
+<small>Weekly total · CSV downloads</small>
+<section>${graph}</section>
+<b>Empty report</b>
+${version === 2 ? '<table><tr><th>ID</th><th>Date</th><th>Exports</th></tr></table><p><small>0 rows · Column headers preserved</small></p>' : '<p><small>0 rows · No headers in exported file</small></p>'}`
+      }
+      function artifacts(panel) {
+        if (task.id !== 42) {
+          panel.innerHTML = '<p class="muted">No artifacts for this task yet.</p>'
+          return
+        }
+        panel.innerHTML =
+          '<div class="row" id="artifactBar"><b>report.html</b><select aria-label="Artifact version"><option value="2">v2 · Latest</option><option value="1">v1</option></select><button class="end" id="previewMode">Preview</button><button id="sourceMode">Source</button></div><div class="muted" id="artifactMeta"></div><div id="artifactBody"></div>'
+        const versions = $('#artifactBar select')
+        versions.value = String(task.version)
+        function render() {
+          $('#artifactMeta').textContent =
+            task.agent +
+            ' · Task #' +
+            task.id +
+            ' · Run 1 · ' +
+            (task.version === 2 ? 'Headers preserved' : 'Initial draft')
+          $('#sourceMode').classList.toggle('selected', task.source)
+          $('#previewMode').classList.toggle('selected', !task.source)
+          const html = report(task.version)
+          const body = $('#artifactBody')
+          if (task.source) {
+            const pre = document.createElement('pre')
+            pre.id = 'source'
+            pre.textContent = html
+            body.replaceChildren(pre)
+          } else {
+            const frame = document.createElement('iframe')
+            frame.id = 'artifactPreview'
+            frame.title = 'Report preview'
+            frame.setAttribute('sandbox', '')
+            frame.srcdoc = html
+            body.replaceChildren(frame)
+          }
+        }
+        versions.onchange = () => {
+          task.version = Number(versions.value)
+          render()
+        }
+        $('#previewMode').onclick = () => {
+          task.source = false
+          render()
+        }
+        $('#sourceMode').onclick = () => {
+          task.source = true
+          render()
+        }
+        render()
+      }
       function review() {
         const t = task,
           panel = $('#details')
@@ -1079,6 +1236,8 @@
           t.view === 'Diff'
             ? '<b class="green">+' + (t.lines.length + 3) + '</b> &nbsp; <b class="red">−1</b>'
             : ''
+        panel.scrollTop = 0
+        if (t.view === 'Artifacts') return artifacts(panel)
         if (t.view !== 'Diff') {
           const events =
             t.view === 'Runs'
@@ -1259,7 +1418,10 @@
         task.closed = !task.closed
         terminal()
       }
-      $('#theme').onclick = () => document.documentElement.classList.toggle('dark')
+      $('#theme').onclick = () => {
+        document.documentElement.classList.toggle('dark')
+        if (task.view === 'Artifacts') review()
+      }
       $('#needs').onclick = () => selectTask(tasks[3])
       $('#sidebar').onclick = () => $('#layout').classList.toggle('fold')
       $('#switch').onclick = (e) =>
