@@ -40,9 +40,12 @@ Start here. These describe the current version and are kept up to date.
 
 ### Task sheets
 
-The project is developed with an AI coding agent (Claude Code). Each phase is split into task
-sheets that are handed to the agent one task at a time, with a plan agreed before any code. The
-sheets are deleted once their phase is done; the ones for phases 1 to 4 are in the
+Coding agents work on one task at a time. For direct requests, the agent plans the work, implements
+it, opens a PR and follows up on CI. The maintainer decides major product and architecture questions
+and merges each PR before the next task starts. For tasks assigned through agsv, the supervisor
+handles commits, pushes and PR creation.
+
+Task sheets are deleted once their phase is done. The ones for phases 1 to 4 are in the
 [`v0.3.0` tag](https://github.com/ppoozine/agent-supervisor/tree/v0.3.0/docs), and the one for
 phase 5 in [commit `7161359`](https://github.com/ppoozine/agent-supervisor/blob/7161359/docs/design/phase5-tasks.md).
 The sheet for phase 6 is written when that phase starts.
