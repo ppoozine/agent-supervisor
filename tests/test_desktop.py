@@ -1,6 +1,7 @@
 """Desktop startup using temporary ports, a fake agent, and no GitHub account."""
 
 import asyncio
+import os
 import socket
 import sys
 from pathlib import Path
@@ -144,3 +145,14 @@ async def test_exit_during_startup_never_dispatches(
     monkeypatch.setattr(desktop.daemon, "WEB_DIST", tmp_path)
     await desktop._run(config, closed, lambda _: pytest.fail("unexpected startup"))
     assert not config.db_path.exists()
+
+
+def test_host_exits_before_startup_report() -> None:
+    """Losing the host must not turn a startup report into another write on a dead pipe."""
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        desktop._report(writer, "owned 8765")
+        desktop._report(writer, "error Startup timed out.")
+    finally:
+        os.close(writer)

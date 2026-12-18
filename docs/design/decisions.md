@@ -9,6 +9,7 @@
 ## 架構與技術選型
 
 - 桌面首發 macOS arm64，Tauri 2 搭配 React 與獨立 Python 執行環境。視窗只載入本機看板，不開放原生命令。App 以管線管理自己啟動的 daemon，既有服務只連線、不代為結束（207、208）。
+- 本機預覽可另建 ad hoc 簽章的 ZIP 與 SHA-256 校驗檔。每次輸出至新目錄，保留原 App。模擬 CLI 的[安裝與復原驗收](desktop-acceptance.md)和真人首次使用分開記錄（215）。
 
 - 後端 Python 3.13+，用 `uv` 管理；下限暫不降低（63、164）。
 - FastAPI daemon，背景工作與 API 在同一個 process；同時只允許一個 daemon（42）。

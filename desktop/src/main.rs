@@ -34,37 +34,56 @@ fn alert(title: &str, detail: &str, action: &str, cancel: &str) -> bool {
     alert.runModal() == NSAlertFirstButtonReturn
 }
 
-fn quit(app: &AppHandle) {
-    let service = app.state::<Mutex<Service>>();
+#[derive(Debug, PartialEq)]
+enum QuitAction {
+    Stay,
+    Exit,
+    WaitForService,
+}
+
+fn request_quit(service: &Mutex<Service>, keep_running: impl FnOnce() -> bool) -> QuitAction {
     {
         let mut state = service.lock().unwrap();
         if state.quitting || state.prompting {
-            return;
+            return QuitAction::Stay;
         }
         if state.pipe.is_none() {
-            drop(state);
-            app.exit(0);
-            return;
+            return QuitAction::Exit;
         }
         state.prompting = true;
     }
-    let keep_running = alert(
-        "Quit Agent Supervisor?",
-        "This will stop the local service, interrupt active runs and close task shells. \
-         Uncommitted files will remain in the worktrees.",
-        "Keep Running",
-        "Quit",
-    );
+    // A modal dialog can dispatch another close event. Do not hold the lock here.
+    let cancelled = keep_running();
     let mut state = service.lock().unwrap();
     state.prompting = false;
-    if !keep_running {
-        state.quitting = true;
-        // EOF asks Python to finish runs and close shells before the app exits.
-        state.pipe.take();
-        drop(state);
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.set_title("Agent Supervisor — Shutting down…");
-            let _ = window.set_enabled(false);
+    if cancelled {
+        return QuitAction::Stay;
+    }
+    state.quitting = true;
+    // EOF asks Python to finish runs and close shells before the app exits.
+    state.pipe.take();
+    QuitAction::WaitForService
+}
+
+fn quit(app: &AppHandle) {
+    let service = app.state::<Mutex<Service>>();
+    let action = request_quit(&service, || {
+        alert(
+            "Quit Agent Supervisor?",
+            "This will stop the local service, interrupt active runs and close task shells. \
+             Uncommitted files will remain in the worktrees.",
+            "Keep Running",
+            "Quit",
+        )
+    });
+    match action {
+        QuitAction::Stay => {}
+        QuitAction::Exit => app.exit(0),
+        QuitAction::WaitForService => {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_title("Agent Supervisor — Shutting down…");
+                let _ = window.set_enabled(false);
+            }
         }
     }
 }
@@ -210,6 +229,34 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attached_window_exits_without_prompting() {
+        let service = Mutex::new(Service::default());
+        assert_eq!(request_quit(&service, || panic!()), QuitAction::Exit);
+    }
+
+    #[test]
+    fn close_then_quit_signals_the_owned_service_only_after_confirmation() {
+        let mut child = Command::new("/bin/cat")
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let service = Mutex::new(Service {
+            pipe: child.stdin.take(),
+            ..Service::default()
+        });
+        let cancelled = request_quit(&service, || {
+            assert_eq!(request_quit(&service, || panic!()), QuitAction::Stay);
+            true
+        });
+        assert_eq!(cancelled, QuitAction::Stay);
+        assert!(service.lock().unwrap().pipe.is_some());
+        assert_eq!(request_quit(&service, || false), QuitAction::WaitForService);
+        assert!(service.lock().unwrap().pipe.is_none());
+        assert_eq!(request_quit(&service, || panic!()), QuitAction::Stay);
+        assert!(child.wait().unwrap().success());
+    }
 
     #[test]
     fn restricts_navigation_to_the_selected_board() {
