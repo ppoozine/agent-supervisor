@@ -178,14 +178,16 @@ web-app · Codex │ asv/task-27-restyle-the-board ⧉ │ PR #43 │ ✓ CI pas
 - 每個檔案一張卡片：標題列是路徑（可以收合），內容照 GitHub 的排法（決策第 198 筆）：舊行號、新行號、`+`／`-` 符號、程式碼四欄，行號從 hunk 標頭算出來；hunk 那一行藍底。等寬字 12px、行高 20px，太寬時左右捲動。
 - 顏色用 GitHub 的 Primer 色票（`@primer/primitives` 的 `diffBlob-*`），寫成 `--color-diff-*` token，深淺各一套：新增行 `#dafbe1`／`#2ea04326`、新增行號 `#aceebb`／`#3fb9504d`、刪除行 `#ffebe9`／`#f851491a`、刪除行號 `#ffcecb`／`#f851494d`、hunk 行 `#ddf4ff`／`#388bfd1a`、hunk 行號 `#b6e3ff`／`#0c2d6b`、hunk 與行號文字 `#59636e`／`#9198a1`（淺色／深色）。行內單字層級的反白不做。
 
-### 下方 Shell（任務 24、28）
+### 下方 Shell（任務 24、28、30）
 
 草稿：`mockups/panel-shell.html`。
 
-- 工具列：連線狀態的圓點、shell 名稱（`zsh`）、worktree 的路徑（等寬字，太長時截斷）、「Clear」「Restart」兩個按鈕。
+- 工具列：連線狀態的圓點、shell 名稱（`zsh`）、worktree 的路徑（等寬字，太長時截斷）、「Clear」「Restart」與關閉按鈕。重啟與關閉需確認分頁與 ID。
+- 分頁列可新增，最多八個。Split right 和 Split down 首次新增第二個 Terminal，分割中改為切換方向。Pair 可配對既有分頁，Unsplit 只顯示焦點所在的窗格。
+- 封存前列出所有 Terminal 的分頁序號、shell、狀態與短 ID。序號跟著清單順序，實際操作使用完整 ID。
 - **agent 執行中**（`has_open_run`）時，工具列下面一條淡黃色的提醒：「The agent is working in this worktree. Files you change here end up in the same commit.」
 - 終端機的配色**跟著主題**：淺色主題是白底深字，深色主題是深底淺字；顏色從 tokens 轉成 xterm.js 的 theme。字型用 `--font-mono`。
-- 按了 Open shell 或窄版 Shell 分頁才連線，忽略舊的 Shell 分頁偏好（shell 離開頁面後還會跑，只是瀏覽任務不該開出一堆 shell）。之後切到別的分頁仍保持連線。重新整理或第二個視窗會接到同一個 shell，先顯示最近的輸出。
+- 按了 Open shell 或窄版 Shell 分頁才連線，忽略舊的 Shell 分頁偏好（shell 離開頁面後還會跑，只是瀏覽任務不該開出一堆 shell）。之後切到別的分頁仍保持連線。重新整理後需再按 Open shell，按建立順序列出既有分頁，連回第一個 ID 並顯示最近輸出。
 - shell 結束時在終端機裡印一行淡色的說明（例如「Shell exited with code 0. Press Restart to start a new one.」）；別的視窗按了 Restart 時自動重新連線；連線斷掉時工具列顯示「Reconnecting…」並自動重連。
 - worktree 不在（封存後）時顯示「The worktree was removed when the task was archived.」。
 

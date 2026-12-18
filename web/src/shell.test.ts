@@ -33,12 +33,12 @@ function connect() {
 }
 
 test('the shell is on the page’s own host, over wss when the page is https', () => {
-  expect(shellUrl({ protocol: 'http:', host: '127.0.0.1:8765' }, 7, { rows: 24, cols: 80 })).toBe(
-    'ws://127.0.0.1:8765/api/tasks/7/shell?rows=24&cols=80',
-  )
-  expect(shellUrl({ protocol: 'https:', host: 'localhost:8765' }, 7, { rows: 1, cols: 2 })).toMatch(
-    /^wss:\/\/localhost:8765\//,
-  )
+  expect(
+    shellUrl({ protocol: 'http:', host: '127.0.0.1:8765' }, 7, { rows: 24, cols: 80 }, 'abc'),
+  ).toBe('ws://127.0.0.1:8765/api/tasks/7/terminals/abc?rows=24&cols=80')
+  expect(
+    shellUrl({ protocol: 'https:', host: 'localhost:8765' }, 7, { rows: 1, cols: 2 }, 'abc'),
+  ).toMatch(/^wss:\/\/localhost:8765\//)
 })
 
 describe('what the page says when the shell ends', () => {
@@ -48,9 +48,13 @@ describe('what the page says when the shell ends', () => {
       'Shell exited with code 3. Press Restart to start a new one.',
     )
     expect(closedNotice({ type: 'closed', reason: 'closed', exit_code: null })).toMatch(/closed/)
-    expect(closedNotice({ type: 'closed', reason: 'archived', exit_code: null })).toMatch(/archived/)
+    expect(closedNotice({ type: 'closed', reason: 'archived', exit_code: null })).toMatch(
+      /archived/,
+    )
     expect(closedNotice({ type: 'closed', reason: 'shutdown', exit_code: null })).toMatch(/stopped/)
-    expect(closedNotice({ type: 'closed', reason: 'unavailable', exit_code: null })).toMatch(/no worktree/)
+    expect(closedNotice({ type: 'closed', reason: 'unavailable', exit_code: null })).toMatch(
+      /no longer available/,
+    )
   })
 })
 
@@ -66,7 +70,11 @@ describe('the connection', () => {
 
     expect(handlers.onOpened).toHaveBeenCalledWith({ type: 'opened', shell: 'zsh', cwd: '/w' })
     expect(Array.from(handlers.onData.mock.calls[0][0] as Uint8Array)).toEqual([104, 105])
-    expect(handlers.onClosed).toHaveBeenCalledWith({ type: 'closed', reason: 'exited', exit_code: 0 })
+    expect(handlers.onClosed).toHaveBeenCalledWith({
+      type: 'closed',
+      reason: 'exited',
+      exit_code: 0,
+    })
     // The daemon said why it closed, so this is not a lost connection.
     expect(handlers.onLost).not.toHaveBeenCalled()
   })

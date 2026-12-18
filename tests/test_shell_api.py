@@ -427,3 +427,24 @@ async def test_no_start_during_worktree_removal(
         release.set()
         await archive
     assert server.shells.terminals(task_id) == []
+
+
+async def test_board_uses_default_slot_and_refuses_stale_archive(api: Api, server: Server) -> None:
+    task_id = await finished_task(api)
+    base = f"/api/tasks/{task_id}"
+    async with httpx.AsyncClient(
+        base_url=server.origin, headers={"Origin": server.origin}
+    ) as client:
+        url = f"{base}/terminals?prefer_default=true"
+        first = (await client.post(url)).json()
+        second = (await client.post(url)).json()
+        assert first["default"] and not second["default"]
+        assert server.shells.get(task_id) is server.shells.lookup(task_id, first["id"]).shell
+        archive = f"{base}/archive"
+        response = await client.post(archive, json={"terminal_ids": [first["id"]]})
+        assert response.status_code == 409
+        assert (await client.get(f"{base}/terminals")).json() == [first, second]
+        assert (
+            await client.post(archive, json={"terminal_ids": [first["id"], second["id"]]})
+        ).status_code == 200
+        assert not server.shells.terminals(task_id)
