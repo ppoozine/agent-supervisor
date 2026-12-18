@@ -17,6 +17,9 @@
 | 操作 | 預期 |
 | --- | --- |
 | 點右上角太陽，再切回 | 深淺色互換，任務與分割位置不變 |
+| 在 Chat 留下草稿，切到 Agent Terminal，按 Simulate takeover | 切換只預覽。按下接手後顯示 Manual，Chat 變唯讀，底部 Shell 仍可分割 |
+| 切到其他任務再回來，按 End demo CLI and return to Chat | 控制權保留到明確交還，草稿仍在，沒有開始新的 run |
+| 選取 Working 的 Refresh expired sessions | Chat 不接受輸入，Agent Terminal 不能接手 |
 | 點 Diff 檔名，再切 Events、Runs | 檔案可展開與收合，事件和執行紀錄屬於目前任務 |
 | 讓 Tests 取得焦點，按分割圖示，再按 + | 分割保留 Tests，旁邊出現 Shell 1。新增後單獨顯示 Shell 2，原來的分頁仍在 |
 | 點 Needs you 再回 Export reports as CSV | 中途顯示 ledger-api 的失敗，回來仍選取 Shell 2，沒有混入其他任務輸出 |
@@ -30,6 +33,7 @@
 2. **6.2 啟動與復原**　驗證首次啟動、既有 daemon、工具缺失、退出與服務所有權。
 3. **6.3 工作空間**　將核定的版面接到真實任務、通知、Chat 和 Diff。
 4. **6.4 多 Terminal**　先驗證後端隔離、清理和來源限制，再接分頁、分割與重連。
-5. **6.5 安裝驗收**　實測乾淨環境安裝、異常退出與重新開啟。保留平台與簽章紀錄。
+5. **6.4a Agent Terminal**　依[接手與交還提案](desktop.md)實測 adapter 能力。此項另開任務，任務 25 只模擬介面。
+6. **6.5 安裝驗收**　實測乾淨環境安裝、異常退出與重新開啟。保留平台與簽章紀錄。
 
-本階段不做主 agent、全域排隊、TUI 接手或合併 PR 的按鈕。
+本階段不做主 agent、全域排隊或合併 PR 的按鈕。

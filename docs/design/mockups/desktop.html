@@ -409,6 +409,27 @@
         color: var(--color-accent);
         background: transparent;
       }
+      #cli {
+        flex: 1;
+        overflow: auto;
+        padding: var(--pad);
+        background: var(--color-bg);
+      }
+      #cli pre {
+        line-height: 1.9;
+        margin: 18px 0;
+      }
+      #handoff {
+        padding: 12px var(--pad);
+        border-top: var(--line);
+        background: var(--color-surface-raised);
+        font-size: 12px;
+      }
+      #handoff button {
+        margin-top: 9px;
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+      }
       #thread,
       #details {
         overflow: auto;
@@ -702,9 +723,22 @@
         <div id="work">
           <section id="chat">
             <div class="tabs">
-              <span class="tab active" data-icon="chat">Chat</span><small class="end" id="agent"></small>
+              <button id="showChat" data-icon="chat">Agent Chat</button>
+              <button id="showCli" data-icon="terminal">Agent Terminal</button
+              ><small class="end" id="agent"></small>
             </div>
             <div id="thread"></div>
+            <div id="cli" hidden>
+              <div class="row"><b id="cliName"></b><small class="end" id="cliState"></small></div>
+              <pre id="cliText"></pre>
+              <div class="row muted" id="cliPrompt">
+                <span class="green">❯</span><i class="cursor"></i> Simulated CLI
+              </div>
+            </div>
+            <div id="handoff" hidden>
+              <div id="notice" aria-live="polite"></div>
+              <button id="transfer"></button>
+            </div>
             <div class="composer">
               <textarea aria-label="Draft message" rows="2" placeholder="Ask for a change…"></textarea>
               <div class="row">
@@ -725,7 +759,7 @@
         </div>
         <section id="terminal">
           <div class="tabs">
-            <span class="row optional" data-icon="terminal">Terminal</span>
+            <span class="row optional" data-icon="terminal">Shell</span>
             <div class="row" id="termTabs"></div>
             <button id="new" data-icon="plus" title="New terminal"></button>
             <button id="split" class="end" data-icon="split" title="Split terminal"></button>
@@ -882,6 +916,8 @@
           test,
           messages: [],
           draft: '',
+          cli: false,
+          manual: false,
           view: 'Diff',
           sessions: ['Server', 'Tests'],
           focus: 'Tests',
@@ -958,6 +994,7 @@
         t.messages.forEach(appendMessage)
         $('#thread').scrollTop = 0
         $('#work').classList.remove('reviewing')
+        agentPanel()
         $('#switch').textContent = t.view
         review()
         terminal()
@@ -972,7 +1009,7 @@
       }
       $('textarea').oninput = (e) => (task.draft = e.target.value)
       $('.composer button').onclick = () => {
-        if (!task.draft.trim()) return
+        if (task.manual || task.cli || task.status === 'Working' || !task.draft.trim()) return
         task.messages.push(task.draft)
         appendMessage(task.draft)
         task.draft = $('textarea').value = ''
@@ -980,6 +1017,57 @@
       $('textarea').onkeydown = (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.isComposing)
           $('.composer button').click()
+      }
+      // Viewing a tab never changes who can write to a task.
+      function agentPanel() {
+        const t = task
+        const busy = t.status === 'Working'
+        for (const [id, selected] of [
+          ['#showChat', !t.cli],
+          ['#showCli', t.cli],
+        ]) {
+          $(id).classList.toggle('active', selected)
+          $(id).setAttribute('aria-pressed', selected)
+        }
+        $('#thread').hidden = t.cli
+        $('#cli').hidden = !t.cli
+        $('.composer').hidden = t.cli || t.manual || busy
+        $('#handoff').hidden = !t.cli && !t.manual && !busy
+        $('#transfer').hidden = busy
+        $('#cliName').textContent = t.agent + ' · ' + t.project
+        $('#cliState').textContent = t.manual ? 'Manual · Demo' : 'Preview only'
+        $('#cliPrompt').hidden = !t.manual
+        $('#cliText').textContent = [
+          '~/worktrees/' + t.project + '/task-' + t.id,
+          '',
+          '❯ ' + t.request,
+          '',
+          '  • Edit  src/' + t.file,
+          '  • Test  ' + t.test + (t.id === 28 ? '  × failed' : '  ✓ passed'),
+          '',
+          t.reply,
+          ...t.messages.map((message) => '❯ ' + message),
+        ].join('\n')
+        $('#notice').textContent = busy
+          ? 'Run in progress. Wait for it to finish or stop it before taking control. Messages are not queued.'
+          : t.manual
+            ? 'Manual control · Automation paused. Returning ends the demo CLI. New CLI history stays separate. No run will start.'
+            : 'Preview a new CLI session with a copy of this chat. Taking control pauses automation and locks Agent Chat.'
+        $('#transfer').textContent = t.manual ? 'End demo CLI and return to Chat' : 'Simulate takeover'
+      }
+      $('#showCli').onclick = () => {
+        task.cli = true
+        agentPanel()
+      }
+      $('#showChat').onclick = () => {
+        task.cli = false
+        agentPanel()
+      }
+      $('#transfer').onclick = () => {
+        if (task.status === 'Working') return
+        task.manual = !task.manual
+        task.cli = task.manual
+        agentPanel()
       }
       function review() {
         const t = task,
@@ -1175,7 +1263,7 @@
       $('#needs').onclick = () => selectTask(tasks[3])
       $('#sidebar').onclick = () => $('#layout').classList.toggle('fold')
       $('#switch').onclick = (e) =>
-        (e.target.textContent = $('#work').classList.toggle('reviewing') ? 'Chat' : task.view)
+        (e.target.textContent = $('#work').classList.toggle('reviewing') ? 'Agent' : task.view)
       narrow.onchange = () => {
         $('#layout').classList.toggle('fold', narrow.matches)
         terminal()
