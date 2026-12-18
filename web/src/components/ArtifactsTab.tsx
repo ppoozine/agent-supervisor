@@ -42,7 +42,7 @@ interface Props {
 
 /** Preview a message excerpt without loading files or embedding agent HTML. */
 export function ArtifactsTab({ taskId, agent, runs, items, selected, onSelect }: Props) {
-  const [source, setSource] = useState(false)
+  const [sourceId, setSourceId] = useState<string | null>(null)
   const item = items.find((entry) => entry.id === selected) ?? items[0]
   if (!item)
     return (
@@ -52,6 +52,7 @@ export function ArtifactsTab({ taskId, agent, runs, items, selected, onSelect }:
       </p>
     )
   const run = [...runs].sort((a, b) => a.id - b.id).findIndex((entry) => entry.id === item.runId)
+  const source = sourceId === item.id
   const markdown = ['md', 'markdown'].includes(item.language)
   return (
     <div className="flex flex-col gap-3 p-4">
@@ -74,18 +75,18 @@ export function ArtifactsTab({ taskId, agent, runs, items, selected, onSelect }:
         {run >= 0 ? `Run ${run + 1}` : item.runId === null ? 'No run' : `Run ID #${item.runId}`} ·
         Event #{item.eventId}
         {markdown && (
-          <button className="btn ml-auto" onClick={() => setSource(!source)}>
+          <button className="btn ml-auto" onClick={() => setSourceId(source ? null : item.id)}>
             {source ? 'Preview' : 'Source'}
           </button>
         )}
       </div>
-      {markdown && !source ? (
-        <Markdown text={item.text} />
-      ) : (
-        <pre className="overflow-auto rounded-md border border-border bg-bg p-3 text-xs">
-          {item.text}
-        </pre>
-      )}
+      <div className="rounded-md border border-border bg-surface p-4 wrap-anywhere">
+        {markdown && !source ? (
+          <Markdown text={item.text} />
+        ) : (
+          <pre className="m-0 overflow-auto font-mono text-xs leading-relaxed">{item.text}</pre>
+        )}
+      </div>
     </div>
   )
 }

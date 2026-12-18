@@ -178,7 +178,7 @@ On windows at least 1100px wide, Chat stays on the left and Diff, Artifacts, Eve
 the right panel. **Open shell** puts the terminal below both panes. You can expand or collapse it
 without disconnecting. Drag the divider to resize it, or focus it and press Left or Right. Narrower
 windows show one tab at a time, starting with Chat. The browser remembers the last detail panel
-selected. The header shows the status, the project and agent, the branch with a copy button, the
+selected. A single-file diff opens directly. Multi-file diffs include a file index. The header shows the status, the project and agent, the branch with a copy button, the
 pull request and CI, and usage; a review, a merge conflict and the automatic rounds appear only when
 there is something to say. **Archive** is on the right, and **Stop** appears there while a run is
 active.
@@ -190,7 +190,7 @@ to see its full payload and copy it as JSON. Runs shows the task's tokens, the a
 and the automatic rounds used, then one card per run; select a card to jump to that run in Chat.
 
 **Artifacts** lists excerpts from agent replies. For example, ask the agent to put a summary table
-in a fenced code block labelled `md`. Select **View artifact** in Chat to see the formatted result
+in a fenced code block labelled `md`. Open the excerpt card in Chat to see the formatted result
 with the task, agent, run and event. **Source** shows the excerpt as text. The viewer accepts
 `md` and `markdown` for preview. It shows `html`, `json`, `csv`, `text` and `txt` as text only.
 These excerpts come from the conversation. The viewer never opens worktree paths or runs HTML.

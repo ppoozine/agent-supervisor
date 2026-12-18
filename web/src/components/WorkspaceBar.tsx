@@ -4,6 +4,13 @@ import type { Project } from '../types'
 import type { SidebarView } from './Sidebar'
 
 const paths = {
+  chat: 'M3 4h18v13H9l-6 4z',
+  artifact: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  diff: 'M5 2h10l4 4v16H5z M9 9h6m-3-3v6m-3 4h6',
+  events: 'M2 12h5l3-8 4 16 3-8h5',
+  runs: 'M12 2a10 10 0 1 0 .01 0 M12 6v6l4 2',
+  arrow: 'M12 20V4m-7 7 7-7 7 7',
+
   sidebar: 'M3 4h18v16H3z M9 4v16',
   logo: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
   chevron: 'M5 9l7 7 7-7',

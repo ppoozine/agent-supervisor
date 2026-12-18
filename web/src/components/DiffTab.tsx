@@ -67,24 +67,26 @@ export function DiffTab({ taskId, headSha, connectionCount }: DiffTabProps) {
         </span>
         {loaded.is_truncated && ' · diff too long, the rest is not shown'}
       </p>
-      <nav className="diff-files" aria-label="Changed files">
-        {files.map((file, index) => (
-          <a
-            key={file.path}
-            href={`#diff-file-${taskId}-${index}`}
-            onClick={(event) => {
-              event.preventDefault()
-              document
-                .getElementById(`diff-file-${taskId}-${index}`)
-                ?.scrollIntoView({ block: 'start' })
-            }}
-          >
-            <span className="diff-path">{file.path}</span>
-            <span className="diff-added">+{file.added}</span>
-            <span className="diff-removed">−{file.removed}</span>
-          </a>
-        ))}
-      </nav>
+      {files.length > 1 && (
+        <nav className="diff-files" aria-label="Changed files">
+          {files.map((file, index) => (
+            <a
+              key={file.path}
+              href={`#diff-file-${taskId}-${index}`}
+              onClick={(event) => {
+                event.preventDefault()
+                document
+                  .getElementById(`diff-file-${taskId}-${index}`)
+                  ?.scrollIntoView({ block: 'start' })
+              }}
+            >
+              <span className="diff-path">{file.path}</span>
+              <span className="diff-added">+{file.added}</span>
+              <span className="diff-removed">−{file.removed}</span>
+            </a>
+          ))}
+        </nav>
+      )}
       {files.map((file, index) => (
         <section
           id={`diff-file-${taskId}-${index}`}
@@ -94,7 +96,9 @@ export function DiffTab({ taskId, headSha, connectionCount }: DiffTabProps) {
         >
           <details open>
             <summary>
-              <span aria-hidden="true">▾</span>
+              <span className="diff-fold" aria-hidden="true">
+                ›
+              </span>
               <span className="diff-path">
                 {file.previousPath && `${file.previousPath} → `}
                 {file.path}
@@ -141,4 +145,3 @@ function DiffRow({ line }: { line: DiffLine }) {
     </tr>
   )
 }
-

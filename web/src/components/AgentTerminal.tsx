@@ -60,7 +60,7 @@ function Command({ entry, run }: { entry: Entry; run: string }) {
           ? 'Finished'
           : 'Start recorded'
   return (
-    <article className="border-b border-border px-4 py-3">
+    <article className="shrink-0 rounded-md border border-border bg-bg px-4 py-3">
       <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
         <span>{run}</span>
         <span>{clockTime(event.ts)}</span>
@@ -140,7 +140,7 @@ export function AgentTerminal({
         role="log"
         aria-label="Recorded agent commands"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-auto"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto bg-surface p-3"
         onScroll={(event) => {
           const el = event.currentTarget
           setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40)

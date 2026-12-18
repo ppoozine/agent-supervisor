@@ -1,3 +1,5 @@
+import { WorkspaceIcon } from './WorkspaceBar'
+import type { Artifact } from './ArtifactsTab'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { clockTime, runDuration, runOutcome, runUsage } from '../format'
@@ -21,7 +23,7 @@ const NEAR_BOTTOM_PIXELS = 80
 
 interface ArtifactActions {
   onOpenArtifact?: (id: string) => void
-  artifactIds?: ReadonlySet<string>
+  artifacts?: ReadonlyMap<string, Artifact>
 }
 
 interface ChatTabProps extends ArtifactActions {
@@ -124,9 +126,6 @@ function ChatItem({
             </div>
             <div className="chat-body">{item.text}</div>
           </div>
-          <span className="avatar" aria-hidden="true">
-            YO
-          </span>
         </div>
       )
     case 'auto':
@@ -229,14 +228,25 @@ function AgentEntry({
               <div className="chat-body" key={part.key}>
                 <Markdown
                   text={part.text}
-                  afterCode={(index) => {
+                  renderCode={(index) => {
                     const id = `${part.key}-${index}`
+                    const artifact = actions.artifacts?.get(id)
+                    if (!artifact) return null
                     return (
-                      actions.artifactIds?.has(id) && (
-                        <button className="btn" onClick={() => actions.onOpenArtifact?.(id)}>
-                          View artifact
-                        </button>
-                      )
+                      <button
+                        className="artifact-card"
+                        aria-label={`Open ${artifact.language.toUpperCase()} excerpt from event #${artifact.eventId}`}
+                        onClick={() => actions.onOpenArtifact?.(id)}
+                      >
+                        <WorkspaceIcon name="artifact" />
+                        <span className="min-w-0">
+                          <b>{artifact.language.toUpperCase()} excerpt</b>
+                          <span className="block text-xs text-text-muted">
+                            Event #{artifact.eventId}
+                          </span>
+                        </span>
+                        <span className="ml-auto">Open ↗</span>
+                      </button>
                     )
                   }}
                 />

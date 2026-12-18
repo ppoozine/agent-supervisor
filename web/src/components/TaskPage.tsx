@@ -43,6 +43,7 @@ interface TaskPageProps {
 
 const AGENT_TABS = ['Chat', 'Agent Terminal'] as const
 const DETAILS = ['Diff', 'Artifacts', 'Events', 'Runs'] as const
+const panelIcons = { Diff: 'diff', Artifacts: 'artifact', Events: 'events', Runs: 'runs' } as const
 const TABS = [...AGENT_TABS, 'Diff', 'Artifacts', 'Shell', 'Events', 'Runs'] as const
 type Tab = (typeof TABS)[number]
 
@@ -104,7 +105,7 @@ export function TaskPage(props: TaskPageProps) {
   const setMessageText = props.onDraftChange ?? setLocalDraft
   const [artifactId, setArtifactId] = useState<string | null>(null)
   const artifacts = useMemo(() => collectArtifacts(events), [events])
-  const artifactIds = useMemo(() => new Set(artifacts.map((item) => item.id)), [artifacts])
+  const artifactMap = useMemo(() => new Map(artifacts.map((item) => [item.id, item])), [artifacts])
   const [error, setError] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [archiveList, setArchiveList] = useState<TaskTerminal[] | null>(null)
@@ -400,9 +401,13 @@ export function TaskPage(props: TaskPageProps) {
                   className={agentTab === name ? 'tab is-active' : 'tab'}
                   onClick={() => selectTab(name)}
                 >
+                  <WorkspaceIcon name={name === 'Chat' ? 'chat' : 'terminal'} />
                   {name === 'Chat' ? 'Agent Chat' : name}
                 </button>
               ))}
+              <span className="ml-auto self-center truncate text-xs text-text-muted">
+                {agentName(current.agent_type)}
+              </span>
             </div>
           )}
           {terminalVisible && (
@@ -415,7 +420,7 @@ export function TaskPage(props: TaskPageProps) {
           )}
           <div hidden={terminalVisible} className="tab-body">
             <ChatTab
-              artifactIds={artifactIds}
+              artifacts={artifactMap}
               onOpenArtifact={(id) => {
                 setArtifactId(id)
                 selectTab('Artifacts')
@@ -443,7 +448,7 @@ export function TaskPage(props: TaskPageProps) {
                     value={messageText}
                     onChange={(event) => setMessageText(event.target.value)}
                     onKeyDown={submitOnShortcut}
-                    placeholder="Send a follow-up to the same session…"
+                    placeholder="Ask for a change…"
                     rows={2}
                     aria-label="Message"
                     aria-keyshortcuts="Meta+Enter Control+Enter"
@@ -454,17 +459,19 @@ export function TaskPage(props: TaskPageProps) {
                         ? 'The agent is working. Stop it to send a message now.'
                         : 'Continues the same agent session.'}
                     </span>
+                    <kbd className="key-hint ml-auto" aria-hidden="true">
+                      {shortcutLabel}
+                    </kbd>
                     <button
                       type="submit"
+                      aria-label={busyAction === 'send' ? 'Sending…' : 'Send'}
+                      title={`Send (${shortcutLabel})`}
                       className="primary"
                       disabled={
                         messageText.trim() === '' || busyAction !== null || current.has_open_run
                       }
                     >
-                      {busyAction === 'send' ? 'Sending…' : 'Send'}
-                      <kbd className="key-hint" aria-hidden="true">
-                        {shortcutLabel}
-                      </kbd>
+                      <WorkspaceIcon name="arrow" />
                     </button>
                   </div>
                 </div>
@@ -509,6 +516,7 @@ export function TaskPage(props: TaskPageProps) {
                   className={panel === name ? 'tab is-active' : 'tab'}
                   onClick={() => selectTab(name)}
                 >
+                  <WorkspaceIcon name={panelIcons[name]} />
                   {name}
                   {name === 'Runs' && <span className="count">{detail.runs.length}</span>}
                   {name === 'Events' && (

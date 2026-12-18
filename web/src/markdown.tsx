@@ -134,10 +134,10 @@ export function renderInline(text: string): ReactNode[] {
 /** An agent message rendered from its markdown. */
 export function Markdown({
   text,
-  afterCode,
+  renderCode,
 }: {
   text: string
-  afterCode?: (index: number) => ReactNode
+  renderCode?: (index: number) => ReactNode
 }) {
   return (
     <div className="md">
@@ -152,10 +152,11 @@ export function Markdown({
           case 'code':
             return (
               <Fragment key={index}>
-                <pre className="md-code">
-                  <code>{block.text}</code>
-                </pre>
-                {afterCode?.(index)}
+                {renderCode?.(index) ?? (
+                  <pre className="md-code">
+                    <code>{block.text}</code>
+                  </pre>
+                )}
               </Fragment>
             )
           case 'list': {
