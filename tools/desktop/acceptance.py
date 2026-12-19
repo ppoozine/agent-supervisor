@@ -116,6 +116,7 @@ async def _launch(home: Path, env: dict[str, str], port: int) -> AsyncIterator[h
             assert any(f'"GET {entry[1]} HTTP/1.1" {code}' in requests for code in (200, 304))
             bundle = (await client.get(entry[1])).raise_for_status()
             assert "Agent Terminal" in bundle.text, "Outdated desktop UI"
+            assert "Agent instruction" in bundle.text and "Managed session" in bundle.text
             assert "Color scheme" in bundle.text and "UI build" in bundle.text
             yield client
     except Exception:

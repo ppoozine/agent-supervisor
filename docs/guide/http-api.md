@@ -184,7 +184,7 @@ by polling, every 30 seconds by default.
 | `prompt` | The instructions the task was opened with |
 | `model` | The model asked for, or `null` for the agent's default |
 | `session_id` | The agent session that later runs continue |
-| `agent_terminal` | Object with `mode` (currently `read_only`) and `reason` explaining why native takeover is unavailable. Uses existing command and permission events |
+| `agent_terminal` | Object with `mode` (currently `read_only`) and `reason` explaining why native takeover is unavailable. This describes native control only. The managed prompt uses the same messages endpoint as Chat |
 | `worktree_path` | The task's worktree on disk; `null` before the first run prepares it. Kept after archiving, although the directory is removed |
 | `tokens_in`, `tokens_out` | Token totals over all runs of the task |
 | `runs` | Every run of the task, oldest first |

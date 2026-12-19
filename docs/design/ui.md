@@ -163,7 +163,7 @@ asv/task-27-restyle-the-board ⧉ │ web-app · Codex │ ✓ CI passed │ com
 
 ### Agent Terminal（任務 31）
 
-寬版與 Agent Chat 共用左側，窄版獨立分頁。預設 Chat。Agent Terminal 標明唯讀與不能接手的原因，不提供輸入或接手按鈕。依 run 篩選命令、輸出和權限拒絕，標出時間、事件 ID 與結果。捲動到前文會停止跟隨更新。切換時保留草稿、右側面板和下方 Shell。從 Runs 跳回對話會切回 Chat。
+寬版與 Agent Chat 共用左側，窄版獨立分頁。預設 Chat。任務 39 起，Agent Terminal 與 Chat 共用輸入草稿，按送出或 Cmd/Ctrl+Enter 追加指示。送出成功回到 All runs，失敗保留草稿。Managed session 可展開查看原生接手限制。列出使用者或自動指示、agent 文字回覆。依 run 篩選命令、輸出和權限拒絕，標出時間、事件 ID 與結果。捲動到前文會停止跟隨更新。切換時保留草稿、右側面板和下方 Shell。從 Runs 跳回對話會切回 Chat。
 
 ### 下方 Shell（任務 24、28、30）
 

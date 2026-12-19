@@ -103,6 +103,7 @@ export function TaskPage(props: TaskPageProps) {
   const [expanded, setExpanded] = useState(false)
   const height = expanded ? 56 : dockHeight
   const shellVisible = wide ? dockOpen : tab === 'Shell'
+  const [terminalRevision, setTerminalRevision] = useState(0)
   const [localDraft, setLocalDraft] = useState('')
   const messageText = props.draft ?? localDraft
   const setMessageText = props.onDraftChange ?? setLocalDraft
@@ -169,6 +170,7 @@ export function TaskPage(props: TaskPageProps) {
 
   const send = async (): Promise<void> => {
     if (await perform('send', () => sendMessage(taskId, messageText.trim()))) {
+      if (terminalVisible) setTerminalRevision((revision) => revision + 1)
       if (props.onDraftChange) props.onDraftChange('', messageText)
       else setLocalDraft((draft) => (draft === messageText ? '' : draft))
     }
@@ -415,6 +417,8 @@ export function TaskPage(props: TaskPageProps) {
           )}
           {terminalVisible && (
             <AgentTerminal
+              key={terminalRevision}
+              working={current.has_open_run}
               agentName={agentName(current.agent_type)}
               runs={detail.runs}
               events={events}
@@ -435,51 +439,57 @@ export function TaskPage(props: TaskPageProps) {
               visible={chatVisible}
             />
           </div>
-          {!terminalVisible &&
-            (closedReason !== null ? (
-              <p className="composer-closed">{closedReason}</p>
-            ) : (
-              <form
-                className="composer"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  void send()
-                }}
-              >
-                <div className="composer-box">
-                  <textarea
-                    value={messageText}
-                    onChange={(event) => setMessageText(event.target.value)}
-                    onKeyDown={submitOnShortcut}
-                    placeholder="Ask for a change…"
-                    rows={2}
-                    aria-label="Message"
-                    aria-keyshortcuts="Meta+Enter Control+Enter"
-                  />
-                  <div className="composer-foot">
-                    <span>
-                      {current.has_open_run
-                        ? 'The agent is working. Stop it to send a message now.'
+          {closedReason !== null ? (
+            <p className="composer-closed">{closedReason}</p>
+          ) : (
+            <form
+              className="composer"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void send()
+              }}
+            >
+              <div className="composer-box">
+                <textarea
+                  value={messageText}
+                  onChange={(event) => setMessageText(event.target.value)}
+                  onKeyDown={submitOnShortcut}
+                  className={terminalVisible ? 'font-mono' : undefined}
+                  placeholder={
+                    terminalVisible
+                      ? `› Give ${agentName(current.agent_type)} an instruction…`
+                      : 'Ask for a change…'
+                  }
+                  rows={terminalVisible ? 1 : 2}
+                  aria-label={terminalVisible ? 'Agent instruction' : 'Message'}
+                  aria-keyshortcuts="Meta+Enter Control+Enter"
+                />
+                <div className="composer-foot">
+                  <span>
+                    {current.has_open_run
+                      ? 'The agent is working. Stop it to send a message now.'
+                      : terminalVisible
+                        ? 'Sends to the agent. Use Shell for commands.'
                         : 'Continues the same agent session.'}
-                    </span>
-                    <kbd className="key-hint ml-auto" aria-hidden="true">
-                      {shortcutLabel}
-                    </kbd>
-                    <button
-                      type="submit"
-                      aria-label={busyAction === 'send' ? 'Sending…' : 'Send'}
-                      title={`Send (${shortcutLabel})`}
-                      className="primary"
-                      disabled={
-                        messageText.trim() === '' || busyAction !== null || current.has_open_run
-                      }
-                    >
-                      <WorkspaceIcon name="arrow" />
-                    </button>
-                  </div>
+                  </span>
+                  <kbd className="key-hint ml-auto" aria-hidden="true">
+                    {shortcutLabel}
+                  </kbd>
+                  <button
+                    type="submit"
+                    aria-label={busyAction === 'send' ? 'Sending…' : 'Send'}
+                    title={`Send (${shortcutLabel})`}
+                    className="primary"
+                    disabled={
+                      messageText.trim() === '' || busyAction !== null || current.has_open_run
+                    }
+                  >
+                    <WorkspaceIcon name="arrow" />
+                  </button>
                 </div>
-              </form>
-            ))}
+              </div>
+            </form>
+          )}
         </section>
         <div
           className="panel-resizer"

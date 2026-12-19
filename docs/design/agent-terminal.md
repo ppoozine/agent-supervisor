@@ -1,6 +1,8 @@
 # Agent Terminal 接手驗證（任務 31，2026-12-18）
 
-**結論**　Claude Code 與 Codex 都保留受管 Chat，Agent Terminal 提供唯讀命令紀錄。兩者都不開放原生 TUI 接手或複製後接手。使用者仍可操作下方獨立的 Shell。見[階段 6.4a 完成標準](roadmap.md)與[接手提案](desktop.md)。
+**任務 39 更新**　下文保留任務 31 的原生接手驗證結果。目前可在 Agent Terminal 以既有訊息 API 送出受管指示，控制權仍在 Runner。原生接手仍未開放。操作見[使用指南](../guide/usage.md#agent-terminal)。
+
+**任務 31 結論**　Claude Code 與 Codex 都保留受管 Chat，Agent Terminal 提供唯讀命令紀錄。兩者都不開放原生 TUI 接手或複製後接手。使用者仍可操作下方獨立的 Shell。見[階段 6.4a 完成標準](roadmap.md)與[接手提案](desktop.md)。
 
 ## 驗證範圍
 

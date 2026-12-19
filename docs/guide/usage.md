@@ -205,15 +205,20 @@ These excerpts come from the conversation. The viewer never opens worktree paths
 
 ### Agent Terminal
 
-Select **Agent Terminal** beside Chat to inspect commands recorded during managed runs.
+Select **Agent Terminal** beside Chat. Type an instruction and press **Cmd/Ctrl+Enter**
+or click **Send** to continue the task. Both views share a draft. A successful send returns
+the log to **All runs**. A rejected send keeps the draft. Wait for a running turn to finish
+or use **Stop** before sending another instruction.
+
+The log shows prompts and plain-text replies even when the agent runs no commands.
 Filter by run to see command output, exit codes when reported, and permission denials.
 Use the event IDs to find the original records in Events. **Start recorded** means that the
 log has no matching result yet. Output can be truncated by the adapter.
 
-This view is read-only. Claude Code and Codex cannot currently hand control to a native
+Open **Managed session** for details. Claude Code and Codex cannot currently hand control to a native
 interactive session under supervisor safeguards. Switching views leaves the agent running,
-preserves your Chat draft and keeps the lower terminals connected. Use **Chat** to send
-instructions and **Shell** to run your own commands.
+preserves your Chat draft and keeps the lower terminals connected. Use **Shell** to run your own commands.
+The agent prompt accepts instructions, not raw keystrokes or native CLI menus.
 
 ### Multiple terminals
 
