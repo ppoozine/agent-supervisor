@@ -48,7 +48,7 @@
 
 **頁首**：左邊是「Board | Archive」的底線分頁（`role="tablist"`）、專案篩選按鈕、一行摘要（「6 active · 2 need you」，用目前篩選後的卡片算）；右邊是主要按鈕「New task」。
 
-**四欄**：Working、Needs you、In review、Ready to merge。欄位標題是圓點、名稱、張數；空的欄位顯示虛線框與淡色的「Nothing here」（篩選按鈕已經寫了專案名稱，不再重複）。欄位標題的張數是圓角的小膠囊。欄寬平均分配，窄視窗時自動換行（`repeat(auto-fit, minmax(240px, 1fr))`）。
+**四欄**：Working、Needs you、In review、Ready to merge。四欄等寬且固定同一列，每欄最小 198px，空間不足時只在看板內橫向捲動。欄首有狀態圖示、名稱與張數，空欄顯示虛線框與「Nothing here」。
 
 **卡片**
 
@@ -230,11 +230,11 @@ PR 還開著時出現，說明封存不會關掉 PR、不能取消封存（沿�
 
 ## 設定頁（`#/settings`）
 
-草稿：`mockups/settings.html`。**只能看，不能改**（決策第 189 筆）。
+草稿：`mockups/settings.html`。服務設定唯讀（決策第 189 筆）。Appearance 與工具列共用本機配色偏好（決策第 220 筆）。
 
-- 設定頁的頁首固定在捲動區上方，從側欄回看板。側欄上方列出「Settings」區段：Agents、GitHub、Projects、Usage、Limits and permissions，點了捲到該區。
+- 設定頁的頁首固定在捲動區上方，從側欄回看板。側欄上方列出「Settings」區段：Appearance、Agents、GitHub、Projects、Usage、Limits and permissions，點了捲到該區。
 - 頁首：「Settings」、上次檢查的時間（`checked_at`）、「Check again」（`POST /api/setup/check`）。下面一段說明（沿用現在的文字：agsv 不幫你登入、不存金鑰）。
-- 每一區是白底、細邊框的卡片。
+- 頁首的 UI build 顯示前端入口檔的雜湊，開發環境顯示 local。內容區寬度至少 940px 時，Agents 與 GitHub、Usage 並排，Projects 與 Limits and permissions 各占整行。空間較小時改為單欄。
 
 | 區 | 內容 | 來源 |
 | --- | --- | --- |

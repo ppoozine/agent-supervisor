@@ -185,15 +185,32 @@ fn permitted(url: &Url, port: u16) -> bool {
         && url.path() == "/"
 }
 
+// Leave room for window chrome on small displays. Tauri expects logical pixels.
+fn initial_size(work_area: Option<(u32, u32, f64)>) -> (f64, f64) {
+    let Some((width, height, scale)) = work_area else {
+        return (1280., 820.);
+    };
+    (
+        (width as f64 / scale - 32.).clamp(690., 1520.),
+        (height as f64 / scale - 64.).clamp(480., 960.),
+    )
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(Service::default()))
         .setup(|app| {
             let port = Arc::new(AtomicU16::new(0));
             let allowed = port.clone();
+            let area = app.primary_monitor().ok().flatten().map(|monitor| {
+                let size = monitor.work_area().size;
+                (size.width, size.height, monitor.scale_factor())
+            });
+            let (width, height) = initial_size(area);
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Agent Supervisor")
-                .inner_size(1280., 820.)
+                .inner_size(width, height)
+                .center()
                 .min_inner_size(690., 480.)
                 .on_navigation(move |url| permitted(url, allowed.load(Ordering::Acquire)))
                 .on_new_window(|url, _| {
@@ -229,6 +246,14 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fits_the_logical_work_area_and_caps_large_displays() {
+        assert_eq!(initial_size(Some((2880, 1800, 2.))), (1408., 836.));
+        assert_eq!(initial_size(Some((1920, 1080, 1.))), (1520., 960.));
+        assert_eq!(initial_size(Some((1280, 720, 1.))), (1248., 656.));
+        assert_eq!(initial_size(None), (1280., 820.));
+    }
 
     #[test]
     fn attached_window_exits_without_prompting() {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ThemeProvider } from '../theme'
 import { App } from '../App'
 import { Sidebar } from './Sidebar'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -1298,7 +1299,7 @@ test('the toolbar remembers an explicit theme and can return to system colors', 
       newTaskBlocker={null}
     />
   )
-  const view = render(nav)
+  const view = render(<ThemeProvider>{nav}</ThemeProvider>)
   const choose = (value: string) =>
     fireEvent.change(screen.getByLabelText('Theme'), { target: { value } })
   const root = document.documentElement
@@ -1306,9 +1307,17 @@ test('the toolbar remembers an explicit theme and can return to system colors', 
   choose('light')
   expect(root.dataset.theme).toBe('light')
   view.unmount()
-  render(nav)
+  vi.mocked(api.getSetup).mockResolvedValue(makeSetup())
+  render(<ThemeProvider>{nav}<SettingsPage onChecked={vi.fn()} /></ThemeProvider>)
   expect(root.dataset.theme).toBe('light')
+  const modes = within(screen.getByRole('group', { name: 'Color scheme' }))
+  expect(modes.getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(modes.getByRole('button', { name: 'Dark' }))
+  expect((screen.getByLabelText('Theme') as HTMLSelectElement).value).toBe('dark')
+  expect(root.dataset.theme).toBe('dark')
+  expect(screen.getByText(/UI build/)).toBeTruthy()
   choose('system')
+  expect(modes.getByRole('button', { name: 'System' }).getAttribute('aria-pressed')).toBe('true')
   expect(root.dataset.theme).toBe('dark')
 })
 

@@ -95,8 +95,15 @@ shown (`6 active · 2 need you`). Pick a project from the filter, or click its n
 opens with that project already chosen. The browser remembers the
 filter, and the Archive uses the same one.
 
+The Mac window opens centered and fits the available display area up to 1520 × 960.
+All four columns stay in one row. Scroll the board horizontally or collapse the sidebar
+to reach **Ready to merge** in a narrow window.
+
 The top bar shows the current project and task number or page name. On the board, select **New task**
 in the board header. On other pages, use **New task** in the top bar. Use **Theme** on the right to choose System (the default), Light or Dark.
+You can also change this preference under **Settings → Appearance**. The **UI build** label in
+Settings identifies the frontend loaded by this window. If **Agent Terminal** is missing, check
+which copy of the app you opened and whether it is attached to an older service.
 Open terminals change colors without reconnecting. On an unarchived task, **Toggle shell**
 opens or hides the terminal. In a narrow window, hiding it returns to the previous tab.
 
