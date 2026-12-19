@@ -37,3 +37,9 @@ AGSV_ARCHIVE="dist/preview.XXXXXX/Agent-Supervisor-macOS-arm64.zip" uv run --loc
 - 在乾淨的使用者帳號備妥 Git、gh 和已登入的 agent，使用獲准發布 PR 的測試 repo。由新使用者從解壓、Finder 開啟到在看板找到真實 PR 計時，目標 15 分鐘內。上述自動測試時間不能用來判定達標。
 - 以未修改的 App 實際操作關窗與 ⌘Q，分別確認 Keep Running 和 Quit。跨兩個專案切換 Chat、Diff、Artifacts、唯讀 Agent Terminal 與分割 Shell。確認連到外部服務的視窗退出後服務仍在。
 - 本次只強制中斷桌面主程序。未模擬整機斷電、同時強制終止 daemon，或在其他 Mac 下載安裝。階段 6 仍在驗收中。
+
+### 更新後的入口頁（任務 38）
+
+桌面每次啟動用 `/?launch=…` 載入看板。先從服務紀錄確認 WebView 請求新的入口並連上事件串流，再比對當前入口指向的 JS、Agent Terminal 和 Settings 的配色控制。入口 HTML 應回傳 `Cache-Control: no-store`。真人驗收時，以相同連接埠從舊版升級，確認設定頁的 UI build、Appearance 和任務頁的 Agent Terminal 都出現。
+
+隔離升級實測使用同一個暫存 HOME、App 路徑與連接埠，關閉舊版後再換上修正版。WebView 先請求 `index-DpV2G8PM.js`，升級後重新請求入口、`index-D-IhqKbN.js` 與新 CSS，兩次均成功連上事件串流。另測重開時同一份 JS 可以由伺服器回傳 304。這項檢查未操作使用者的專案，也不計入真人首次使用驗收。

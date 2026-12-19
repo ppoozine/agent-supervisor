@@ -23,9 +23,10 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.types import Scope
 
 from agent_supervisor import db, status, worktree
 from agent_supervisor.api import views
@@ -98,6 +99,15 @@ from a clone of the repository, run <code>npm install</code> and <code>npm run b
 <code>web/</code> and restart <code>agsv serve</code>.</p>
 </body></html>
 """
+
+
+class _BoardFiles(StaticFiles):
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        """Always fetch the HTML entry but keep normal caching for hashed assets."""
+        response = await super().get_response(path, scope)
+        if path in (".", "index.html"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
 
 def create_app(
@@ -500,5 +510,5 @@ def create_app(
 
         return app
     # Mount last: `/` catches every other path.
-    app.mount("/", StaticFiles(directory=static_dir, html=True), name="web")
+    app.mount("/", _BoardFiles(directory=static_dir, html=True), name="web")
     return app

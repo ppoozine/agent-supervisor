@@ -15,6 +15,8 @@
 | `docs/design/spec.md` | 規格：資料表、run 的生命週期、看板、自動處理與上限、留言、衝突、復原、API、adapter 介面 |
 | `docs/design/decisions.md` | 目前仍然有效的設計決定（依主題）、尚未決定的事、已知的問題 |
 | `docs/design/ui.md` | 介面的需求：每個畫面、訊息來源的標示、顏色與 token；`mockups/` 是每個畫面的靜態 HTML 草稿與截圖 |
+| `docs/design/phase6-tasks.md`、`docs/design/desktop.md` | 階段 6 任務單、桌面工作空間與實作截圖 |
+| `docs/design/desktop-acceptance.md`、`docs/design/agent-terminal.md` | 桌面驗收與原生接手限制 |
 | `docs/design/diagrams.md` | 架構圖與流程圖 |
 | `docs/design/claude-sdk-notes.md`、`docs/design/codex-notes.md` | Claude Agent SDK 與 Codex CLI 的調查與實測結果 |
 | `docs/guide/` | 對外的英文文件：使用說明（`usage.md`）、信任模型與已知限制（`trust-model.md`）、adapter 開發指南（`adapters.md`）、HTTP API（`http-api.md`）。改了看板、設定檔、上限、權限、adapter 介面或 API 要一起更新 |
@@ -24,7 +26,7 @@
 
 ## 目前階段
 
-階段 0 到 5 已完成（`v0.4.0`；階段 5 的任務 22 由 Codex、任務 23 由 Claude Code 透過 agsv 執行）。階段 6 還沒開始，任務單在開始時寫。階段 6 開始之前不要做它的功能；之後的任務也不要做任務單「不要做」清單裡的功能。進入新階段時我會更新這一段。
+階段 0–5 已發布至 `v0.4.0`。目前是階段 6.6，Apple Silicon 本機桌面預覽已支援多專案、唯讀 Agent Terminal、Artifacts 與多 Shell 分割，仍待真人首次使用驗收。依 `docs/design/phase6-tasks.md` 的任務範圍與「不要做」清單開發。進入階段 7 前不要實作主 agent 或排隊。
 
 ## 技術選型
 
@@ -34,6 +36,7 @@
 - SQLite（標準庫 `sqlite3` 或 `aiosqlite`），不使用 ORM
 - 全程 asyncio；背景工作與 API 跑在同一個 process
 - 測試用 `pytest` + `pytest-asyncio`，lint / format 用 `ruff`
+- 桌面預覽用 Tauri 2 與隨附的 Python，載入與 Web 版共用的本機看板。
 - 前端：React + Vite + TypeScript，放在 `web/`，測試用 vitest
   - 樣式用 Tailwind 4（`@tailwindcss/vite`），Preflight 已開啟（任務 22）。手寫的 CSS 一律放進 layer：不在 layer 裡的規則會蓋過 Tailwind 的 class（決策第 181、185 筆）
   - 視覺方向是 `docs/design/ui.md` 的方向 A（第 186 筆）；顏色一律經過那裡的 token，深色與淺色都要有，元件裡不寫死色碼（第 182 筆）。字型不從網路載入
@@ -69,7 +72,8 @@ src/agent_supervisor/
   db.py              # schema 與查詢
   config.py
   notifier.py        # 卡片進 Needs you 時發系統通知（macOS 用 osascript，Linux 用 notify-send）
-  shell.py           # 任務 worktree 裡的 terminal：pty、每個任務一個、結束時清掉程序（決策第 195 到 197 筆）
+  desktop.py         # 桌面服務啟動、連接既有 daemon 與退出
+  shell.py           # 任務 worktree 的多個 PTY，以 terminal ID 操作與重連
   api/
     app.py           # `/api` 底下的 REST 端點與 GET /api/stream；有 web_dist 時掛在 /，沒有時 / 說明怎麼取得
     feed.py          # 偵測資料庫的變化並推送給 SSE 連線
@@ -83,6 +87,8 @@ docs/
   history/           # 決策紀錄與規劃的過程
 examples/
   example-adapter/   # 範例 adapter：獨立的套件、預設不載入，包一支假的 agent CLI，不需要帳號
+desktop/             # Tauri 桌面視窗與服務生命週期
+tools/desktop/       # macOS 打包與隔離驗收
 web/                 # 前端：React + Vite + Tailwind
   src/
     api.ts           # 所有對 daemon 的呼叫與錯誤形狀
@@ -93,7 +99,7 @@ web/                 # 前端：React + Vite + Tailwind
     keys.ts          # Cmd/Ctrl+Enter 送出
     shell.ts         # Shell 分頁的 WebSocket 連線與訊息
     App.tsx          # 版面、資料的載入與推送
-    components/      # 看板、卡片、表單、任務詳情頁（ChatTab、DiffTab、ShellTab、TaskTabs）
+    components/      # 看板、卡片、表單、任務詳情頁（ChatTab、AgentTerminal、DiffTab、TerminalDock、ShellTab、TaskTabs）
 ```
 
 import 名稱是 `agent_supervisor`。不要用 `supervisor`，PyPI 上有同名的知名套件。
@@ -128,10 +134,10 @@ import 名稱是 `agent_supervisor`。不要用 `supervisor`，PyPI 上有同名
 
 ## 開發慣例
 
-預設採用 Auto Mode（決策第 202 筆）。**一次做一個任務，一個 branch、一個 PR，由我合併後才開始下一個任務。**
+預設採用 Auto Mode（決策第 202 筆）。**一次做一個任務，一個 branch、一個 PR，合併後才開始下一個任務。**
 
 - **我直接交辦的任務**：依照產品目標規劃 roadmap、拆解任務，簡述這次的計畫後直接動手，不用等我逐項確認。範圍內的日常技術細節自行決定。涉及重大產品方向、架構決策、需要擴大範圍，或本檔明訂要先問我的事項，再停下來確認。
-- 由你建立 branch、實作、補測試與文件、自行審查並修正。檢查通過後 commit、push、開 PR，說明對應的任務單編號或交辦內容。追蹤這個 PR 的 CI，失敗時在同一分支修正並重新驗證。回報 PR 連結、檢查結果與待決事項，不自行合併。
+- 由你建立 branch、實作、補測試與文件、自行審查並修正。檢查通過後 commit、push、開 PR，說明對應的任務單編號或交辦內容。追蹤這個 PR 的 CI，失敗時在同一分支修正並重新驗證。依使用者對本 repo 的授權，確認 PR 最新提交的 CI 全部通過後自動合併，再繼續下一個已核定範圍內的任務。回報 PR 連結、檢查結果與待決事項。
 - **由 agent-supervisor 開的任務**：以任務指示為已確認的範圍，直接做（決策第 192 筆）。指示不清楚或需要超出範圍時先問我。只在指定 worktree 裡改檔案，commit、push 和開 PR 都交給 supervisor（設計規則 7）。最後說明改了什麼、跑了哪些檢查，以及和規格不同、需要我決定的地方。
 
 ## 品質與撰寫規範
@@ -144,6 +150,8 @@ import 名稱是 `agent_supervisor`。不要用 `supervisor`，PyPI 上有同名
 
 ```
 uv sync
+cargo test --locked --manifest-path desktop/Cargo.toml  # macOS 桌面測試
+bash tools/desktop/build-macos.sh --archive             # 另建 ZIP，保留既有 App
 uv run pytest
 uv run agsv --help
 uv run agsv serve          # 啟動 daemon；看板與 API 在 http://127.0.0.1:8765

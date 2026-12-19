@@ -134,3 +134,7 @@
 ### 同一台 Mac 開到舊的桌面預覽
 
 任務 37 比對截圖時，原本的 `dist/Agent Supervisor.app` 仍是多 Shell 初版，後來建置的預覽放在別的目錄。從原路徑啟動會看不到 Agent Terminal。Settings 已加上 UI build，封裝驗收也會確認服務實際提供的入口包含該分頁。更新前先確認舊程式已結束，避免中斷任務。
+
+### 更新後視窗變大但介面仍舊
+
+任務 38 確認執行中的 App 自行啟動 daemon，入口指向含 Agent Terminal 與新版 Settings 的 JS。使用者仍看到舊介面，無法由另一次 HTTP 請求推斷視窗當時載入的內容。桌面啟動改用當次專屬網址，封裝驗收檢查 WebView 發出的請求。
