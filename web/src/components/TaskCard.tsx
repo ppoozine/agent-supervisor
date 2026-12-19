@@ -23,7 +23,7 @@ export function TaskCard({ card, projectName }: { card: Card; projectName?: stri
         <span className="truncate">
           {projectName && `${projectName} · `}#{card.id}
         </span>
-        <span className="max-w-[45%] truncate" title={agentName(card.agent_type)}>
+        <span className="card-agent" title={agentName(card.agent_type)}>
           {agentName(card.agent_type)}
         </span>
       </div>

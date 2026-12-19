@@ -7,6 +7,7 @@ import { Board } from './components/Board'
 import { NewTaskDialog } from './components/NewTaskDialog'
 import { SettingsPage } from './components/SettingsPage'
 import { Sidebar } from './components/Sidebar'
+import { ThemeProvider } from './theme'
 import { AgentNames } from './components/TaskCard'
 import { TaskPage } from './components/TaskPage'
 import { readPreference, savePreference } from './preferences'
@@ -53,6 +54,10 @@ function newTaskBlocker(projects: Project[], agents: Agent[]): string | null {
 }
 
 export function App() {
+  return <ThemeProvider><Workspace /></ThemeProvider>
+}
+
+function Workspace() {
   const [shellSlot, setShellSlot] = useState<HTMLDivElement | null>(null)
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [projects, setProjects] = useState<Project[]>([])

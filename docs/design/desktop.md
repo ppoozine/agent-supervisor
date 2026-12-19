@@ -6,6 +6,12 @@
 
 任務 27 使用 Tauri 2 載入現有 React 看板。從 Finder 啟動與服務所有權的實作見[規格](spec.md#桌面啟動與退出)，建置方式見[使用說明](../guide/usage.md#mac-desktop-preview)。任務 28 已接上跨專案 Needs you 清單、Chat、右側檢視與下方單一 Shell。系統通知仍只提示，不支援點擊跳轉。任務 30 已接上多 Terminal。任務 31 已加入唯讀 Agent Terminal。[接手驗證](agent-terminal.md)說明為何尚未開放原生互動。任務 33 已對齊工具列、側欄專案樹與任務標題。下方原型的檔案版本瀏覽仍在規劃中。
 
+### 任務 37 的桌面預覽
+
+啟動時按主螢幕可用工作區換算邏輯尺寸，寬高各預留 32、64，最大 1520 × 960，最小 690 × 480，置中開啟。無法取得螢幕資訊時沿用 1280 × 820。
+
+以下截圖以 Chromium、暫存專案與模擬服務驗證共用介面。1280 × 820 下 [四欄看板](screenshots/workspace37-board.png)、[任務頁](screenshots/workspace37-task.png)、[設定](screenshots/workspace37-settings.png) 均保留展開的側欄。另見 [深色看板](screenshots/workspace37-wide.png)、[多 Shell 與指令紀錄](screenshots/workspace37-commands.png) 及 [690 × 480 的 Agent Terminal](screenshots/workspace37-tiny.png)。macOS 封裝驗收另外核對實際服務提供的前端包含 Agent Terminal。
+
 ### 任務 33 的實作截圖
 
 [深色](screenshots/workspace33-dark.png) · [淺色](screenshots/workspace33-light.png) · [窄視窗](screenshots/workspace33-narrow.png) · [原型對照](mockups/desktop.png)

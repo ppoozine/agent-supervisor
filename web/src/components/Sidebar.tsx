@@ -10,11 +10,12 @@ export type SidebarView = 'board' | 'archive' | 'task' | 'settings'
 
 /** The settings page's own sections, listed in the sidebar while it is open. */
 export const SETTINGS_SECTIONS = [
-  ['settings-agents', 'Agents'],
-  ['settings-github', 'GitHub'],
-  ['settings-projects', 'Projects'],
-  ['settings-usage', 'Usage'],
-  ['settings-limits', 'Limits and permissions'],
+  ['settings-appearance', 'Appearance', 'sun'],
+  ['settings-agents', 'Agents', 'terminal'],
+  ['settings-github', 'GitHub', 'pr'],
+  ['settings-projects', 'Projects', 'folder'],
+  ['settings-usage', 'Usage', 'usage'],
+  ['settings-limits', 'Limits and permissions', 'shield'],
 ] as const
 
 interface SidebarProps {
@@ -145,13 +146,13 @@ export function Sidebar({
         ) : view === 'settings' ? (
           <div className="sidebar-section">
             <div className="sidebar-heading">Settings</div>
-            {SETTINGS_SECTIONS.map(([id, name]) => (
+            {SETTINGS_SECTIONS.map(([id, name, icon]) => (
               <button
                 key={id}
                 className="nav-item"
                 onClick={() => document.getElementById(id)?.scrollIntoView?.({ block: 'start' })}
               >
-                {name}
+                <WorkspaceIcon name={icon} /> {name}
               </button>
             ))}
           </div>

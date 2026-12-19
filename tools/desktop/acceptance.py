@@ -106,7 +106,10 @@ async def _launch(home: Path, env: dict[str, str], port: int) -> AsyncIterator[h
             base_url=origin, headers={"Origin": origin}, trust_env=False
         ) as client:
             page = (await client.get("/")).raise_for_status()
-            assert "/assets/" in page.text
+            entry = re.search(r'src="(/assets/index-[\w-]+\.js)"', page.text)
+            assert entry, "Missing desktop UI entry point"
+            bundle = (await client.get(entry[1])).raise_for_status()
+            assert "Agent Terminal" in bundle.text, "Outdated desktop UI"
             yield client
     except Exception:
         print(log.read_text(errors="replace"))

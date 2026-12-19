@@ -7,6 +7,7 @@ import { TaskCard } from './TaskCard'
 import { countByProject, ViewHeader } from './ViewHeader'
 
 export const BOARD_COLUMNS = ['Working', 'Needs you', 'In review', 'Ready to merge']
+const COLUMN_ICONS = ['working', 'attention', 'review', 'ready'] as const
 const CLOCK_TICK_MILLISECONDS = 30_000
 
 function newestFirst(cards: Card[]): Card[] {
@@ -81,16 +82,27 @@ export function Board({
         </div>
       ) : (
         <div className="board">
-          {BOARD_COLUMNS.map((column) => {
+          {BOARD_COLUMNS.map((column, index) => {
             const columnCards = newestFirst(shown.filter((card) => card.column === column))
             return (
-              <section className="column" key={column} aria-label={column}>
-                <h2 className={`column-title tone-${columnTone(column)}`}>
-                  <span className="dot" />
+              <section
+                className={`column tone-${columnTone(column)}`}
+                key={column}
+                aria-label={column}
+              >
+                <h2 className="column-title">
+                  <span className="column-symbol">
+                    <WorkspaceIcon name={COLUMN_ICONS[index]} />
+                  </span>
                   {column}
                   <span className="count">{columnCards.length}</span>
                 </h2>
-                {columnCards.length === 0 && <p className="column-empty">Nothing here</p>}
+                {columnCards.length === 0 && (
+                  <p className="column-empty">
+                    <span className="empty-stack" aria-hidden="true" />
+                    Nothing here
+                  </p>
+                )}
                 {columnCards.map((card) => (
                   <TaskCard card={card} projectName={projectName(card)} key={card.id} />
                 ))}

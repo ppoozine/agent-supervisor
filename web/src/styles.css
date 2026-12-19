@@ -391,10 +391,12 @@
     .brand {
       @apply pb-1;
     }
-    .sidebar-section, .sidebar-foot {
+    .sidebar-section,
+    .sidebar-foot {
       @apply pt-1;
     }
-    .sidebar-task, .sidebar .nav-item {
+    .sidebar-task,
+    .sidebar .nav-item {
       @apply py-1;
     }
   }
@@ -458,35 +460,58 @@
 
   /* ---- Board ---- */
   .board {
-    @apply grid min-h-0 flex-1 content-start gap-4 overflow-auto px-6 py-4;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    @apply grid min-h-0 flex-1 gap-3 overflow-auto p-4;
+    grid-template-columns: repeat(4, minmax(198px, 1fr));
   }
   .column {
-    @apply flex min-w-0 flex-col gap-2;
+    @apply flex min-w-0 flex-col gap-2.5 rounded-lg p-2;
+    background: color-mix(in srgb, var(--color-surface-raised) 68%, var(--color-bg));
   }
   .column-title {
-    @apply flex items-center gap-2 px-1 py-1 text-[13px] font-semibold;
+    @apply flex items-center gap-2 px-1 py-1.5 text-[13px] font-semibold tracking-tight;
+  }
+  .column-symbol {
+    @apply grid size-7 shrink-0 place-items-center rounded-md;
+    color: var(--tone-text);
+    background: color-mix(in srgb, var(--tone) 14%, var(--color-surface));
   }
   .column-title .count {
-    @apply min-w-5 rounded-full bg-surface-raised px-1.5 text-center text-[11px] font-normal text-text-muted tabular-nums;
+    @apply ml-auto min-w-5 rounded-sm border border-border bg-surface px-1.5 text-center text-[11px] font-medium text-text-muted tabular-nums;
   }
   .column-empty {
-    @apply rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-text-muted;
+    @apply flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong px-3 py-7 text-xs text-text-muted;
+  }
+  .empty-stack {
+    @apply relative h-5 w-7 rotate-6 rounded-sm border border-border-strong bg-surface;
+  }
+  .empty-stack::before {
+    @apply absolute -top-1 -left-1 h-5 w-7 -rotate-12 rounded-sm border border-border-strong bg-surface;
+    content: '';
+  }
+  .empty-stack::after {
+    @apply absolute top-1 left-0.5 h-0.5 w-3 -rotate-6 rounded-full bg-border-strong;
+    content: '';
   }
   .card {
-    @apply flex min-w-0 flex-col gap-2 rounded-md border border-border bg-surface p-3.5 text-text transition-colors hover:border-accent hover:no-underline;
+    @apply flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-surface p-3 text-text transition-colors hover:border-accent hover:no-underline focus-visible:border-accent;
   }
   .card-head {
-    @apply flex items-center justify-between gap-2 text-[11px] text-text-muted;
+    @apply flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium text-text-muted;
+  }
+  .card-agent {
+    @apply max-w-full truncate rounded-sm bg-surface-raised px-1.5 py-0.5;
   }
   .card-title {
-    @apply line-clamp-2 text-sm font-semibold wrap-anywhere;
+    @apply line-clamp-3 text-sm leading-snug font-semibold wrap-anywhere;
   }
   .card-status {
-    @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted;
+    @apply flex flex-wrap items-center justify-between gap-1 text-[11px] text-text-muted;
   }
   .card-pr {
-    @apply mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border pt-2 text-[11px] text-text-muted;
+    @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border pt-2 text-xs text-text-muted;
+  }
+  .card-pr > :first-child {
+    @apply font-medium text-text;
   }
 
   /* ---- Archive ---- */
@@ -560,13 +585,13 @@
     @apply flex min-h-0 flex-1 flex-col;
   }
   .tabs {
-    @apply flex shrink-0 gap-4 overflow-x-auto border-b border-border bg-surface px-4;
+    @apply flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-surface px-3 py-1.5;
   }
   .tab {
-    @apply inline-flex h-[42px] shrink-0 items-center gap-1.5 border-b-2 border-transparent bg-transparent text-xs font-medium text-text-muted hover:text-accent;
+    @apply inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-transparent px-2.5 text-xs font-medium text-text-muted hover:text-accent;
   }
   .tab.is-active {
-    @apply border-accent font-medium text-text;
+    @apply bg-you-bubble font-semibold text-accent;
   }
   .chat-pane {
     @apply flex min-h-0 min-w-0 flex-1 flex-col bg-surface;
@@ -1102,34 +1127,128 @@
 
   /* ---- Settings ---- */
   .settings {
-    @apply flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-5;
+    @apply flex min-h-0 flex-1 flex-col overflow-y-auto;
+    container-type: inline-size;
   }
   .settings-head {
-    @apply sticky top-0 z-10 -mx-6 flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-surface px-6 py-3;
-  }
-  .settings > * {
-    @apply shrink-0 wrap-anywhere;
+    @apply sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-surface px-6 py-3;
   }
   .settings-head h1 {
     @apply text-lg font-semibold tracking-tight;
   }
+  .build-id {
+    @apply rounded-sm bg-surface-raised px-2 py-1 font-mono text-[11px] text-text-muted;
+  }
+  .settings-content {
+    @apply mx-auto grid w-full max-w-[1200px] shrink-0 gap-x-6 gap-y-7 p-6 pb-12;
+    grid-template-columns: minmax(0, 1fr);
+  }
   .settings-section {
-    @apply flex max-w-[920px] scroll-mt-24 flex-col gap-2;
+    @apply flex min-w-0 scroll-mt-28 flex-col gap-2.5 wrap-anywhere;
   }
   .settings-section > h2 {
-    @apply flex items-center text-[13px];
+    @apply flex items-center gap-2 text-[15px] font-semibold tracking-tight;
+  }
+  .section-count {
+    @apply rounded-full bg-surface-raised px-2 py-0.5 text-xs font-medium text-text-muted;
+  }
+  .appearance-options {
+    @apply grid grid-cols-3 gap-2;
+  }
+  .appearance-options button {
+    @apply flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-3 font-medium hover:border-accent;
+  }
+  .appearance-options button[aria-pressed='true'] {
+    @apply border-accent bg-you-bubble text-accent;
+  }
+  .appearance-options button svg:last-child:not(:first-child) {
+    @apply ml-auto;
   }
   .settings-card {
-    @apply rounded-md border border-border bg-surface;
+    @apply overflow-hidden rounded-lg border border-border bg-surface;
   }
   .tool {
-    @apply flex flex-col gap-1.5 px-4 py-3;
+    @apply flex items-start gap-3 px-4 py-4;
+  }
+  .tool-icon {
+    @apply grid size-9 shrink-0 place-items-center rounded-md bg-you-bubble text-accent;
+  }
+  #settings-github .tool-icon {
+    @apply bg-surface-raised text-text;
+  }
+  .tool-content {
+    @apply flex min-w-0 flex-1 flex-col gap-1.5;
   }
   .tool + .tool {
     @apply border-t border-border;
   }
   .tool-header {
-    @apply flex flex-wrap items-baseline gap-x-3 gap-y-1;
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .tool-state {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  .settings .stats {
+    @apply grid-cols-3 gap-2;
+  }
+  .settings .stat {
+    @apply min-w-0 gap-2 p-3;
+  }
+  .settings .stat-value {
+    @apply text-lg font-semibold tracking-tight;
+  }
+  @container (min-width: 940px) {
+    .settings-content {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      grid-template-areas: 'appearance appearance' 'agents github' 'agents usage' 'projects projects' 'limits limits';
+      align-items: start;
+    }
+    #settings-appearance {
+      grid-area: appearance;
+    }
+    #settings-agents {
+      grid-area: agents;
+    }
+    #settings-github {
+      grid-area: github;
+    }
+    #settings-usage {
+      grid-area: usage;
+    }
+    #settings-projects {
+      grid-area: projects;
+    }
+    #settings-limits {
+      grid-area: limits;
+    }
+    .settings-content:has(> .alert) {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .setting-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+    }
+  }
+  @container (max-width: 550px) {
+    .settings-content {
+      @apply gap-y-5 p-4;
+    }
+    .settings-head {
+      @apply gap-2 px-4;
+    }
+    .settings-head > span:not(.build-id) {
+      @apply hidden;
+    }
+    .appearance-options button {
+      @apply justify-center gap-1.5 px-1 text-xs;
+    }
+    .appearance-options button svg:last-child:not(:first-child) {
+      @apply hidden;
+    }
   }
   .tool-fix {
     @apply flex items-center gap-2 rounded-sm bg-surface-raised px-2.5 py-1.5;
@@ -1138,10 +1257,10 @@
     @apply flex-1 select-all;
   }
   .setting-list {
-    @apply m-0 flex flex-col gap-1.5 px-4 py-3 text-[13px];
+    @apply m-0 grid gap-x-8 gap-y-1 px-4 py-3 text-[13px];
   }
   .setting-row {
-    @apply flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5;
+    @apply flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5;
   }
   .setting-row dt {
     @apply flex items-baseline gap-2 text-text;

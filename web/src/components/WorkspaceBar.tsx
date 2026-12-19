@@ -1,9 +1,18 @@
-import { useLayoutEffect, useState, type Ref } from 'react'
-import { readPreference, savePreference } from '../preferences'
+import { useLayoutEffect, type Ref } from 'react'
+import { useThemePreference } from '../theme'
 import type { Project } from '../types'
 import type { SidebarView } from './Sidebar'
 
 const paths = {
+  system: 'M2 4h20v13H2z M12 17v4 M8 21h8',
+  dark: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11z',
+  working: 'M12 3a9 9 0 1 1-9 9 M3 8l1-2 M7 4l1-1',
+  attention: 'M12 3a9 9 0 1 0 .01 0 M12 7v6m0 3v.4',
+  review: 'M2 12q10-16 20 0-10 16-20 0z M12 9a3 3 0 1 0 .01 0',
+  ready: 'M12 3a9 9 0 1 0 .01 0 M8 12l3 3 5-6',
+  usage: 'M4 20v-6h3v6z M11 20V9h3v11z M18 20V4h3v16z',
+  shield: 'M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6',
+
   close: 'M6 6l12 12M18 6 6 18',
   folder: 'M2 5h7l2 2h11v12H2z',
   search: 'M10 3a7 7 0 1 0 .01 0 M15 15l6 6',
@@ -53,10 +62,7 @@ export function WorkspaceIcon({ name }: { name: keyof typeof paths }) {
 }
 
 function Appearance() {
-  const [theme, setTheme] = useState(() => {
-    const saved = readPreference('theme')
-    return saved === 'light' || saved === 'dark' ? saved : 'system'
-  })
+  const [theme, setTheme] = useThemePreference()
   useLayoutEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)')
     const root = document.documentElement
@@ -79,7 +85,6 @@ function Appearance() {
         value={theme}
         onChange={(event) => {
           setTheme(event.target.value)
-          savePreference('theme', event.target.value)
         }}
       >
         <option value="system">System</option>
