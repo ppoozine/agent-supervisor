@@ -1191,12 +1191,12 @@ test('agent terminal follows recorded output without starting a shell or taking 
     target: { value: 'keep this draft' },
   })
   fireEvent.click(screen.getByRole('tab', { name: 'Agent Terminal' }))
-  const log = screen.getByRole('log', { name: 'Recorded agent commands' })
+  const log = screen.getByRole('log', { name: 'Agent session log' })
   expect(log.textContent).toContain('npm test')
   expect(log.textContent).not.toContain('private thought')
-  expect(screen.getByText('Read only')).toBeTruthy()
+  expect(screen.getByText('Managed session')).toBeTruthy()
   expect(screen.getByText(/Native tool checks/)).toBeTruthy()
-  expect(screen.queryByRole('textbox')).toBeNull()
+  expect((screen.getByLabelText('Agent instruction') as HTMLTextAreaElement).value).toBe('keep this draft')
   act(() =>
     push(
       makeEvent(22, 'command', {
@@ -1244,7 +1244,7 @@ test('wide agent terminal keeps Diff and the shell mounted, and Runs returns to 
   fireEvent.click(button('Open shell'))
   const shell = screen.getByText('Shell for task 7')
   fireEvent.click(screen.getByRole('tab', { name: 'Agent Terminal' }))
-  expect(screen.getByText(/No commands or permission denials/)).toBeTruthy()
+  expect(screen.getByText(/No activity recorded/)).toBeTruthy()
   expect(screen.getByRole('region', { name: 'calc.py' })).toBe(file)
   expect(screen.getByText('Shell for task 7')).toBe(shell)
   fireEvent.click(screen.getByRole('tab', { name: /Runs/ }))
@@ -1336,3 +1336,48 @@ test('toolbar opens and hides the same shell in the narrow layout', async () => 
   fireEvent.click(toggle)
   expect(screen.getByText('Shell for task 7')).toBe(shell)
 })
+
+
+test('terminal sends to the same task, restores live output and clears the shared draft', async () => {
+  vi.mocked(api.sendMessage).mockResolvedValue(makeDetail({runs:[run]}))
+  renderTaskPage(idle)
+  await screen.findByText('working on it')
+  fireEvent.click(screen.getByRole('tab', {name:'Agent Terminal'}))
+  const log = screen.getByRole('log', {name:'Agent session log'})
+  expect(log.textContent).toContain('working on it')
+  const input = screen.getByLabelText('Agent instruction') as HTMLTextAreaElement
+  fireEvent.change(input, {target:{value:'  run tests  '}})
+  fireEvent.keyDown(input, {key:'Enter', metaKey:true, isComposing:true})
+  expect(api.sendMessage).not.toHaveBeenCalled()
+  fireEvent.keyDown(input, {key:'Enter', ctrlKey:true})
+  await waitFor(() => expect(input.value).toBe(''))
+  expect(api.sendMessage).toHaveBeenCalledWith(7,'run tests')
+  expect(api.sendMessage).toHaveBeenCalledTimes(1)
+  expect(api.listTerminals).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('tab', {name:'Chat'}))
+  expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('')
+})
+
+test('terminal keeps rejected input for retry', async () => {
+  vi.mocked(api.sendMessage).mockRejectedValue(new api.ApiError(409,'task_not_runnable','Already busy'))
+  renderTaskPage(idle)
+  fireEvent.click(await screen.findByRole('tab', {name:'Agent Terminal'}))
+  const input = screen.getByLabelText('Agent instruction') as HTMLTextAreaElement
+  fireEvent.change(input, {target:{value:'retry me'}})
+  fireEvent.click(button('Send'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Already busy')
+  expect(input.value).toBe('retry me')
+})
+
+test.each([makeCard(),makeCard({archived_at:run.started_at}),makeCard({pr_state:'merged'})])(
+  'terminal respects busy and closed task restrictions', async (card) => {
+    renderTaskPage(card)
+    fireEvent.click(await screen.findByRole('tab', {name:'Agent Terminal'}))
+    const input = screen.queryByLabelText('Agent instruction')
+    if (!card.archived_at && card.pr_state !== 'merged') {
+      fireEvent.change(input!, {target:{value:'wait'}})
+      expect((button('Send') as HTMLButtonElement).disabled).toBe(true)
+    } else expect(input).toBeNull()
+    expect(api.sendMessage).not.toHaveBeenCalled()
+  }
+)

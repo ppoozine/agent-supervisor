@@ -12,7 +12,7 @@ test('reused IDs only match their own run, and filtering excludes unrelated even
     id,
     task_id: 7,
     trigger: 'initial',
-    input_text: null,
+    input_text: `request ${id}`,
     source_head_sha: null,
     started_at: '2026-12-18T00:00:00Z',
     ended_at: null,
@@ -22,6 +22,7 @@ test('reused IDs only match their own run, and filtering excludes unrelated even
     cost_usd: null,
   }))
   const events = [
+    makeEvent(0, 'agent_message', { kind: 'message', text: 'No commands needed.' }),
     makeEvent(1, 'command', { phase: 'started', tool_use_id: 'same', command: 'first' }),
     {
       ...makeEvent(2, 'command', { phase: 'started', tool_use_id: 'same', command: 'second' }),
@@ -44,8 +45,13 @@ test('reused IDs only match their own run, and filtering excludes unrelated even
   ]
   render(<AgentTerminal runs={runs} events={events} agentName="Fake" />)
   const log = screen.getByRole('log')
+  expect(log.textContent).toContain('You › request 1')
+  expect(log.textContent).toContain('Fake › No commands needed.')
   expect(log.querySelector('article')?.textContent).toContain('only first')
   fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } })
+  expect(log.textContent).not.toContain('request 1')
+  expect(log.textContent).not.toContain('No commands needed.')
+  expect(log.textContent).toContain('request 2')
   expect(log.textContent).not.toContain('first')
   expect(log.textContent).toContain('second')
   expect(log.textContent).toContain('Start recorded')

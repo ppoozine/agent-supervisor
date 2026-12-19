@@ -26,7 +26,7 @@
 
 ## 目前階段
 
-階段 0–5 已發布至 `v0.4.0`。目前是階段 6.6，Apple Silicon 本機桌面預覽已支援多專案、唯讀 Agent Terminal、Artifacts 與多 Shell 分割，仍待真人首次使用驗收。依 `docs/design/phase6-tasks.md` 的任務範圍與「不要做」清單開發。進入階段 7 前不要實作主 agent 或排隊。
+階段 0–5 已發布至 `v0.4.0`。目前是階段 6.6，Apple Silicon 本機桌面預覽已支援多專案、受管 Agent Terminal、Artifacts 與多 Shell 分割，仍待真人首次使用驗收。依 `docs/design/phase6-tasks.md` 的任務範圍與「不要做」清單開發。進入階段 7 前不要實作主 agent 或排隊。
 
 ## 技術選型
 

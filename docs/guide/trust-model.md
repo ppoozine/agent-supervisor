@@ -22,7 +22,7 @@ directories. See [startup and shutdown behavior](usage.md#mac-desktop-preview).
 
 ## Agent Terminal
 
-Agent Terminal displays command and denial events as plain text. It never attaches to the
+Agent Terminal sends instructions through the same managed run as Chat and displays replies, commands and denials as plain text. It never attaches to the
 agent process or sends keystrokes. Managed session resumption does not authorize a native
 takeover. Starting a CLI yourself in Shell runs it under your own account, outside the
 managed adapter. Automatic dispatch can still run in that worktree.
