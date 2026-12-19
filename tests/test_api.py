@@ -724,10 +724,17 @@ async def test_web_files_are_served_next_to_the_api(api: Api, tmp_path: Path) ->
     web = tmp_path / "web"
     web.mkdir()
     (web / "index.html").write_text("<title>board</title>")
+    (web / "app-123.js").write_text("export {}")
     app = create_app(api.supervisor, api.feed, static_dir=web)
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:8765") as client:
-        assert "board" in (await client.get("/")).text
+        for url in ("/", "/?launch=123", "/index.html"):
+            response = await client.get(url)
+            assert "board" in response.text
+            assert response.headers["cache-control"] == "no-store"
+        assert "cache-control" not in (await client.get("/app-123.js")).headers
+        (web / "index.html").write_text("<title>new board</title>")
+        assert "new board" in (await client.get("/?launch=456")).text
         assert (await client.get("/api/projects")).json() == []
         # Static files take over every other path; errors must still use the agreed shape.
         assert error_of(await client.get("/api/nowhere")) == (404, "not_found")

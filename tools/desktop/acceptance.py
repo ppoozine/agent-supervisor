@@ -105,11 +105,18 @@ async def _launch(home: Path, env: dict[str, str], port: int) -> AsyncIterator[h
         async with httpx.AsyncClient(
             base_url=origin, headers={"Origin": origin}, trust_env=False
         ) as client:
+            # Check the webview's navigation before making our own HTTP probes.
+            requests = log.read_text(errors="replace")
+            assert re.search(r'"GET /\?launch=\d+ HTTP/1.1" 200', requests)
             page = (await client.get("/")).raise_for_status()
+            assert page.headers["cache-control"] == "no-store"
             entry = re.search(r'src="(/assets/index-[\w-]+\.js)"', page.text)
             assert entry, "Missing desktop UI entry point"
+            # On reopen WebKit can revalidate the same content-hashed script.
+            assert any(f'"GET {entry[1]} HTTP/1.1" {code}' in requests for code in (200, 304))
             bundle = (await client.get(entry[1])).raise_for_status()
             assert "Agent Terminal" in bundle.text, "Outdated desktop UI"
+            assert "Color scheme" in bundle.text and "UI build" in bundle.text
             yield client
     except Exception:
         print(log.read_text(errors="replace"))

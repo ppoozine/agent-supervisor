@@ -12,6 +12,7 @@ use std::{
         Arc, Mutex,
     },
     thread,
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{
     webview::NewWindowResponse, AppHandle, Manager, RunEvent, Url, WebviewUrl,
@@ -110,6 +111,17 @@ fn parse(line: &str) -> Result<(bool, u16), String> {
     }
 }
 
+// Older releases allowed WebKit to cache "/" across app upgrades.
+fn board_url(port: u16, now: SystemTime) -> Url {
+    let launch = now
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("http://127.0.0.1:{port}/?launch={launch}")
+        .parse()
+        .unwrap()
+}
+
 fn run_service(app: &AppHandle, allowed: &AtomicU16) -> Result<(), String> {
     let mut child = Command::new(python().map_err(|e| e.to_string())?)
         .args(["-I", "-B", "-m", "agent_supervisor.desktop"])
@@ -140,7 +152,7 @@ fn run_service(app: &AppHandle, allowed: &AtomicU16) -> Result<(), String> {
         };
         window.set_title(title).map_err(|e| e.to_string())?;
         window
-            .navigate(format!("http://127.0.0.1:{port}/").parse().unwrap())
+            .navigate(board_url(port, SystemTime::now()))
             .map_err(|e| e.to_string())?;
         Ok(owned)
     })();
@@ -281,6 +293,17 @@ mod tests {
         assert!(service.lock().unwrap().pipe.is_none());
         assert_eq!(request_quit(&service, || panic!()), QuitAction::Stay);
         assert!(child.wait().unwrap().success());
+    }
+
+    #[test]
+    fn launches_skip_the_cached_root_without_changing_origin() {
+        let first = board_url(8765, UNIX_EPOCH);
+        let next = board_url(8765, UNIX_EPOCH + std::time::Duration::from_secs(1));
+        assert_ne!(first, next);
+        assert_eq!(next.origin(), first.origin());
+        assert_eq!(next.path(), "/");
+        assert!(permitted(&next, 8765));
+        assert!(!permitted(&next, 8766));
     }
 
     #[test]
